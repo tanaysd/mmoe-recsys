@@ -1,0 +1,37 @@
+[project]
+name = "tanay-recsys-v1"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[tool.uv.workspace]
+members = [
+    "packages/recsys-common",
+    "packages/recsys-retrieval",
+    "packages/recsys-ranking",
+    "packages/recsys-serving",
+    "packages/recsys-data",
+]
+
+[tool.uv]
+dev-dependencies = [
+    "pytest>=8.0",
+    "ruff>=0.4",
+    "mypy>=1.10",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [
+    "packages/recsys-common/src",
+    "packages/recsys-retrieval/src",
+    "packages/recsys-ranking/src",
+    "packages/recsys-serving/src",
+    "packages/recsys-data/src",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
