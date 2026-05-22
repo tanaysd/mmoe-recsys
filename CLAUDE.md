@@ -1,0 +1,78 @@
+# CLAUDE.md
+
+## Project Overview
+
+Two-stage recommender system: retrieval (Two-Tower) → ranking (MMoE-DeepFM), served via gRPC with ONNX Runtime.
+
+Monorepo with 5 uv workspace packages under `packages/`:
+
+- **recsys-common** — Pydantic schemas, stateless transforms, VocabStore, FeatureProcessor. No ML dependencies. Every other package depends on this.
+- **recsys-data** — Synthetic data generation and dataset compilation (freezes vocab/stats/popularity into artifacts).
+- **recsys-retrieval** — UserTower + ItemTower (PyTorch), InfoNCE+LogQ loss, FaissIndex, training loop with ONNX export.
+- **recsys-ranking** — MMoE-DeepFM (PyTorch) with CTR+CVR heads, multi-task training with gradient masking, ONNX export.
+- **recsys-serving** — gRPC service, RecommendationPipeline (ONNX Runtime), SqliteFeatureStore, post-processing.
+
+## Build & Test
+
+```bash
+uv sync                    # Install all workspace packages + dev deps
+uv run pytest              # Run full test suite (83 tests)
+uv run pytest tests/integration/  # Integration tests only
+uv run ruff check .        # Lint
+uv run mypy packages/      # Type check
+```
+
+## Package Dependency Graph
+
+```
+recsys-common (no ML deps)
+    ↑
+    ├── recsys-data (pyarrow)
+    ├── recsys-retrieval (torch, faiss-cpu, onnxruntime)
+    ├── recsys-ranking (torch, onnxruntime)
+    └── recsys-serving (grpcio, onnxruntime, recsys-retrieval, recsys-ranking)
+```
+
+recsys-common is the only cross-cutting dependency. Retrieval and ranking do not depend on each other.
+
+## Key Conventions
+
+- **Schemas** live in `recsys_common.schemas` (Pydantic models). Raw features go in, processed features come out.
+- **FeatureProcessor** (`recsys_common.processor`) is the single source of truth for feature transforms. Used identically offline (in `compile.py`) and online (in `pipeline.py`) to guarantee zero skew.
+- **Frozen artifacts** (vocab.json, stats.json, popularity.json) are produced by `recsys_data.compile` and consumed read-only everywhere else.
+- **Protocol classes** define swappable interfaces: `VectorIndex` (Faiss↔Milvus) and `FeatureStore` (SQLite↔Redis) in their respective packages.
+- **ONNX export** happens at the end of each training script. Serving uses ONNX Runtime, not PyTorch.
+- **Multi-task ranking** returns `(ctr_logits, cvr_logits)`. CVR loss uses gradient masking (only computed on clicked rows).
+
+## Testing Patterns
+
+- Root `conftest.py` sets `KMP_DUPLICATE_LIB_OK=TRUE` and pre-imports torch before faiss to avoid OpenMP library conflicts on macOS.
+- Integration tests in `tests/integration/` generate small synthetic datasets via fixtures, run the full pipeline, and verify outputs.
+- `test_skew.py` validates that FeatureProcessor produces identical results across independent instances (the zero-skew guarantee).
+- Test fixtures use `tmp_path_factory` with `scope="module"` for compiled artifacts shared across tests.
+
+## Common Workflows
+
+**Adding a new feature:**
+1. Add the raw field to the appropriate schema in `recsys_common/schemas.py`
+2. Add the transform in `recsys_common/transforms.py` if it's a new transform type
+3. Update `FeatureProcessor` in `recsys_common/processor.py` to apply the transform
+4. Update `compile.py` in recsys-data if the feature needs new frozen artifacts
+5. Update the model's `forward()` to consume the new processed feature
+6. Update the dataset class to include the feature in its output dict
+7. Update tests at each layer
+
+**Swapping an infrastructure component:**
+The `VectorIndex` and `FeatureStore` protocols define the interface. Implement the protocol (see `MilvusIndex` or `RedisFeatureStore` stubs), then pass the new implementation to `RecommendationPipeline`.
+
+## Scripts
+
+All CLI entry points are in `scripts/`. They are thin wrappers around package functions:
+
+| Script | What it does |
+|--------|-------------|
+| `generate_data.py` | Generates synthetic data → compiles to artifacts |
+| `train_retrieval.py` | Trains Two-Tower model → exports ONNX |
+| `train_ranking.py` | Trains MMoE-DeepFM → exports ONNX |
+| `build_index.py` | Runs items through Item Tower → builds Faiss index |
+| `serve.py` | Starts gRPC server on port 50051 |
