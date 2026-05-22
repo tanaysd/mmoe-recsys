@@ -1,1 +1,230 @@
-# tanay-recsys-v1
+# Two-Stage Recommender System
+
+A production-grade two-stage recommendation system with retrieval and ranking, built as a Python monorepo with uv workspaces.
+
+## Architecture
+
+### System Overview
+
+```mermaid
+flowchart LR
+    subgraph Offline
+        A[Raw Data] --> B[Compile]
+        B --> C[Frozen Artifacts<br/>vocab · stats · popularity]
+        C --> D[Train Retrieval<br/>Two-Tower]
+        C --> E[Train Ranking<br/>MMoE-DeepFM]
+        D --> F[ONNX Models]
+        E --> F
+        F --> G[Build Faiss Index]
+    end
+
+    subgraph Online
+        H[gRPC Request] --> I[Feature Hydration<br/>SQLite]
+        I --> J[Retrieval<br/>Faiss MIPS]
+        J --> K[Ranking<br/>MMoE-DeepFM]
+        K --> L[Post-processing]
+        L --> M[gRPC Response]
+    end
+
+    C -.->|FeatureProcessor<br/>zero skew| I
+    F -.-> J
+    F -.-> K
+    G -.-> J
+```
+
+### Serving Pipeline
+
+```mermaid
+flowchart TB
+    req[gRPC Request<br/>user_id · device_type · hour_of_day · top_n]
+
+    subgraph retrieve [Stage 1: Retrieval]
+        hydrate[Hydrate user features<br/>from SQLite]
+        proc_user[FeatureProcessor<br/>encode user + context]
+        user_tower[User Tower ONNX<br/>→ 64D vector]
+        faiss[Faiss MIPS<br/>top-K candidates]
+    end
+
+    subgraph rank [Stage 2: Ranking]
+        proc_items[FeatureProcessor<br/>encode candidate items]
+        mmoe[MMoE-DeepFM ONNX<br/>CTR + CVR heads]
+        score[Expected Value<br/>CTR × CVR × price]
+    end
+
+    subgraph post [Post-processing]
+        dedup[Dedup + diversity cap]
+        biz[Business multipliers]
+        topn[Top-N selection]
+    end
+
+    req --> hydrate --> proc_user --> user_tower --> faiss
+    faiss --> proc_items --> mmoe --> score
+    score --> dedup --> biz --> topn --> resp[gRPC Response<br/>item_id · score · rank · ctr · cvr]
+```
+
+## Packages
+
+| Package | Purpose | Key Modules |
+|---------|---------|-------------|
+| `recsys-common` | Shared schemas, transforms, vocab management | `processor.py` · `schemas.py` · `transforms.py` · `vocab.py` |
+| `recsys-data` | Synthetic data generation, dataset compilation | `synthetic.py` · `compile.py` |
+| `recsys-retrieval` | Two-Tower model, InfoNCE loss, Faiss index | `model.py` · `loss.py` · `dataset.py` · `train.py` · `index.py` |
+| `recsys-ranking` | MMoE-DeepFM multi-task model (CTR + CVR) | `model.py` · `dataset.py` · `train.py` · `metrics.py` |
+| `recsys-serving` | gRPC service, ONNX inference, feature store | `service.py` · `pipeline.py` · `feature_store.py` · `postprocess.py` |
+
+## Quick Start
+
+### Prerequisites
+
+- Python 3.11+
+- [uv](https://docs.astral.sh/uv/) package manager
+
+### Install
+
+```bash
+uv sync
+```
+
+### Run the Full Pipeline
+
+```bash
+# 1. Generate synthetic data and compile features
+uv run python scripts/generate_data.py
+
+# 2. Train the retrieval model (Two-Tower)
+uv run python scripts/train_retrieval.py
+
+# 3. Train the ranking model (MMoE-DeepFM)
+uv run python scripts/train_ranking.py
+
+# 4. Build the Faiss vector index
+uv run python scripts/build_index.py
+
+# 5. Start the gRPC server
+uv run python scripts/serve.py
+```
+
+### Test a Request
+
+```python
+import grpc
+from recsys_serving.recsys_pb2 import RecommendRequest
+from recsys_serving.recsys_pb2_grpc import RecommendationServiceStub
+
+channel = grpc.insecure_channel("localhost:50051")
+stub = RecommendationServiceStub(channel)
+response = stub.Recommend(RecommendRequest(
+    user_id="user_42",
+    device_type="mobile",
+    hour_of_day=14,
+    top_n=10,
+    retrieval_k=100,
+))
+for item in response.items:
+    print(f"{item.rank}. {item.item_id}  score={item.score:.4f}  ctr={item.ctr_score:.4f}  cvr={item.cvr_score:.4f}")
+```
+
+## Pipeline Walkthrough
+
+### 1. Generate & Compile (`scripts/generate_data.py`)
+
+Generates synthetic users, items, and interactions, then compiles frozen artifacts:
+- **vocab.json** — token-to-index mappings with `[UNK]` at index 0
+- **stats.json** — per-feature mean/std for z-score normalization
+- **popularity.json** — item frequency counts for LogQ correction
+- **Parquet files** — train/val/test splits with pre-computed features
+
+### 2. Train Retrieval (`scripts/train_retrieval.py`)
+
+Trains a Two-Tower model (UserTower + ItemTower) with:
+- **InfoNCE loss** with in-batch negatives
+- **LogQ popularity correction** to avoid over-representing popular items
+- Cosine warmup + decay learning rate schedule
+- Exports both towers as separate ONNX models
+
+### 3. Train Ranking (`scripts/train_ranking.py`)
+
+Trains a Multi-Task MMoE-DeepFM with:
+- **3 Expert MLPs** with ELU activation, shared across tasks
+- **Per-task softmax gates** routing expert outputs
+- **Parallel FM component** (1st-order linear + 2nd-order factorization)
+- **Dual heads**: CTR (click-through rate) + CVR (conversion rate)
+- **Gradient masking**: CVR loss computed only on clicked samples
+- Early stopping on validation loss with patience=5
+- Exports as single ONNX model
+
+### 4. Build Index (`scripts/build_index.py`)
+
+Runs all items through the Item Tower ONNX model to get 64D embeddings, then builds a Faiss flat index for Maximum Inner Product Search (MIPS).
+
+### 5. Serve (`scripts/serve.py`)
+
+Starts a gRPC server that runs the full recommendation pipeline:
+1. Hydrates user features from SQLite
+2. Encodes user features → retrieves top-K via Faiss
+3. Encodes candidate items → scores with MMoE-DeepFM
+4. Applies Expected Value scoring: `CTR_prob × CVR_prob × item_price`
+5. Post-processes (dedup, diversity, business rules) → returns top-N
+
+## Testing
+
+```bash
+# Run the full test suite (83 tests)
+uv run pytest
+
+# Run a specific package's tests
+uv run pytest tests/common/
+uv run pytest tests/retrieval/
+uv run pytest tests/ranking/
+uv run pytest tests/serving/
+
+# Run integration tests (end-to-end pipeline + skew detection)
+uv run pytest tests/integration/
+
+# Lint and type check
+uv run ruff check .
+uv run mypy packages/
+```
+
+## Project Structure
+
+```
+.
+├── pyproject.toml                    # Workspace root: uv, pytest, ruff, mypy config
+├── conftest.py                       # PyTorch/OMP initialization
+├── proto/
+│   └── recsys.proto                  # gRPC service definition
+├── packages/
+│   ├── recsys-common/                # Shared: schemas, transforms, vocab, processor
+│   ├── recsys-data/                  # Synthetic data generation, dataset compilation
+│   ├── recsys-retrieval/             # Two-Tower model, loss, dataset, training, index
+│   ├── recsys-ranking/               # MMoE-DeepFM model, dataset, training, metrics
+│   └── recsys-serving/               # gRPC service, pipeline, feature store, post-processing
+├── scripts/                          # CLI entry points
+│   ├── generate_data.py
+│   ├── train_retrieval.py
+│   ├── train_ranking.py
+│   ├── build_index.py
+│   └── serve.py
+└── tests/
+    ├── common/                       # Unit tests: transforms, vocab, schemas, processor
+    ├── data/                         # Unit tests: synthetic generation, compilation
+    ├── retrieval/                    # Unit tests: model, loss, index
+    ├── ranking/                      # Unit tests: model, metrics
+    ├── serving/                      # Unit tests: feature store, post-processing
+    └── integration/                  # End-to-end pipeline, online/offline skew detection
+```
+
+## Design Decisions
+
+**Zero online/offline skew**: A single `FeatureProcessor` class applies identical transforms during offline compilation and online serving. Frozen artifacts (vocab, stats) ensure consistency.
+
+**InfoNCE + LogQ correction**: In-batch negatives with popularity-corrected sampling avoids over-representing popular items in retrieval training.
+
+**MMoE-DeepFM multi-task**: Shared experts with per-task gating learns correlated CTR and CVR signals efficiently. Gradient masking on CVR prevents sample selection bias (CVR loss only computed on clicked rows).
+
+**Expected Value scoring**: Final ranking uses `CTR_prob × CVR_prob × item_price` to optimize for expected revenue, not just click probability.
+
+**ONNX serving**: PyTorch models export to ONNX for inference via ONNX Runtime, removing the PyTorch dependency from the serving path.
+
+**Protocol-based abstractions**: `VectorIndex` and `FeatureStore` are Python Protocol classes, allowing Faiss→Milvus and SQLite→Redis swaps without changing the pipeline.
