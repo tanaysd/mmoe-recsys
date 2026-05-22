@@ -19,7 +19,7 @@ flowchart LR
     end
 
     subgraph Online
-        H[gRPC Request] --> I[Feature Hydration<br/>SQLite]
+        H[gRPC Request] --> I[Feature Hydration<br/>Feature Store]
         I --> J[Retrieval<br/>Faiss MIPS]
         J --> K[Ranking<br/>MMoE-DeepFM]
         K --> L[Post-processing]
@@ -39,7 +39,7 @@ flowchart TB
     req[gRPC Request<br/>user_id · device_type · hour_of_day · top_n]
 
     subgraph retrieve [Stage 1: Retrieval]
-        hydrate[Hydrate user features<br/>from SQLite]
+        hydrate[Hydrate user features<br/>from Feature Store]
         proc_user[FeatureProcessor<br/>encode user + context]
         user_tower[User Tower ONNX<br/>→ 64D vector]
         faiss[Faiss MIPS<br/>top-K candidates]
@@ -160,7 +160,7 @@ Runs all items through the Item Tower ONNX model to get 64D embeddings, then bui
 ### 5. Serve (`scripts/serve.py`)
 
 Starts a gRPC server that runs the full recommendation pipeline:
-1. Hydrates user features from SQLite
+1. Hydrates user features from the feature store
 2. Encodes user features → retrieves top-K via Faiss
 3. Encodes candidate items → scores with MMoE-DeepFM
 4. Applies Expected Value scoring: `CTR_prob × CVR_prob × item_price`
