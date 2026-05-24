@@ -1,5 +1,5 @@
 import math
-from recsys_common.transforms import log_compress, z_score, quantile_bucket, vocab_lookup
+from recsys_common.transforms import log_compress, z_score, quantile_bucket, vocab_lookup, pad_and_mask
 
 
 class TestLogCompress:
@@ -57,3 +57,25 @@ class TestVocabLookup:
     def test_empty_string_returns_zero(self):
         vocab = {"apple": 1}
         assert vocab_lookup("", vocab) == 0
+
+
+class TestPadAndMask:
+    def test_shorter_than_max(self):
+        padded, mask = pad_and_mask([1, 2], 5)
+        assert padded == [1, 2, 0, 0, 0]
+        assert mask == [1, 1, 0, 0, 0]
+
+    def test_exact_length(self):
+        padded, mask = pad_and_mask([1, 2, 3], 3)
+        assert padded == [1, 2, 3]
+        assert mask == [1, 1, 1]
+
+    def test_longer_than_max_truncates(self):
+        padded, mask = pad_and_mask([1, 2, 3, 4, 5], 3)
+        assert padded == [1, 2, 3]
+        assert mask == [1, 1, 1]
+
+    def test_empty_list(self):
+        padded, mask = pad_and_mask([], 3)
+        assert padded == [0, 0, 0]
+        assert mask == [0, 0, 0]
