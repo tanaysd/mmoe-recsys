@@ -1,6 +1,6 @@
 # Two-Stage Recommender System
 
-[![CI](https://github.com/tanaysd/tanay-recsys-v1/actions/workflows/ci.yml/badge.svg)](https://github.com/tanaysd/tanay-recsys-v1/actions/workflows/ci.yml)
+[![CI](https://github.com/tanaysd/mmoe-recsys/actions/workflows/ci.yml/badge.svg)](https://github.com/tanaysd/mmoe-recsys/actions/workflows/ci.yml)
 
 A production-grade two-stage recommendation system with retrieval and ranking, built as a Python monorepo with uv workspaces.
 
@@ -122,20 +122,31 @@ uv run python scripts/train_ranking.py
 # 4. Build the Faiss vector index
 uv run python scripts/build_index.py
 
-# 5. Start the gRPC server
+# 5. Copy ranking model alongside retrieval models (pipeline expects all in one dir)
+cp artifacts/models/ranking/mmoe_deepfm.onnx artifacts/models/retrieval/
+
+# 6. Populate the feature store with user/item data
+uv run python scripts/populate_feature_store.py
+
+# 7. Start the gRPC server
 uv run python scripts/serve.py
 ```
 
 ### Test a Request
 
+```bash
+uv run python scripts/example_client.py --user-id user_42
+```
+
+Or from Python directly:
+
 ```python
 import grpc
-from recsys_serving.recsys_pb2 import RecommendRequest
-from recsys_serving.recsys_pb2_grpc import RecommendationServiceStub
+from recsys_serving import recsys_pb2, recsys_pb2_grpc
 
 channel = grpc.insecure_channel("localhost:50051")
-stub = RecommendationServiceStub(channel)
-response = stub.Recommend(RecommendRequest(
+stub = recsys_pb2_grpc.RecommendationServiceStub(channel)
+response = stub.Recommend(recsys_pb2.RecommendRequest(
     user_id="user_42",
     device_type="mobile",
     hour_of_day=14,
@@ -245,6 +256,8 @@ uv run mypy packages/
 │   ├── train_retrieval.py
 │   ├── train_ranking.py
 │   ├── build_index.py
+│   ├── populate_feature_store.py
+│   ├── example_client.py
 │   └── serve.py
 └── tests/
     ├── common/                       # Unit tests: transforms, vocab, schemas, processor
