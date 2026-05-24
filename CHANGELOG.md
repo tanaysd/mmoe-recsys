@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0] - 2026-05-24
+
+### Fixed
+- **HIGH (ML correctness)**: LogQ popularity correction in retrieval training was a silent no-op. `popularity.json` stores probabilities in `[0, 1]` but the dataset loader did `np.log(max(v, 1))`, clamping every value to `log(1) = 0`. Switched the floor to `1e-12` so probabilities flow through `log` unchanged.
+
+### Added
+- `--resume-from PATH` CLI flag on both training scripts (was advertised in README, never bound to CLI).
+- `--seed N` CLI flag on both training scripts; `TrainConfig.seed` (default `42`).
+- `recsys_common.seed.set_seed()` seeds Python `random`, NumPy, and Torch (CPU + CUDA). Both training entry points call it on startup, so two runs against the same artifacts now produce identical metrics and ONNX exports.
+- `SqliteFeatureStore.put_user_features_bulk`, `put_item_features_bulk`, `put_user_sessions_bulk` (executemany + single commit). `scripts/populate_feature_store.py` switched to bulk APIs — was issuing ~60k individual commits on Quick Start defaults.
+- Community files: `CONTRIBUTING.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/{bug_report,feature_request}.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/dependabot.yml`.
+- `PUBLIC_REVIEW.md` — public-usage review covering 9 findings (1 HIGH, 4 MEDIUM, 3 LOW, 1 INFO).
+
+### Changed
+- README: "production-grade" → "production-shaped reference implementation"; added "Production readiness" table enumerating gaps (TLS, authn/z, rate limiting, observability, etc.); documented `--resume-from`, `--seed`, gRPC stub regeneration, reproducibility design.
+
 ## [0.5.0] - 2026-05-24
 
 ### Added
