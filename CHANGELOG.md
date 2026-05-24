@@ -7,11 +7,15 @@ All notable changes to this project will be documented in this file.
 ### Added
 - `scripts/populate_feature_store.py` — populates SQLite feature store from parquet files (fixes broken Quick Start)
 - `scripts/example_client.py` — runnable gRPC client with CLI args for testing recommendations
+- `tests/integration/test_serving_pipeline.py` — end-to-end serving integration test: train → build index → populate → recommend
 
 ### Fixed
 - Quick Start pipeline was broken: no step populated the feature store, so serve.py returned empty results
 - `MAX_RETRIEVAL_K` reduced from 1000 to 900 to stay within SQLite's default 999-parameter limit
 - CI badge and pyproject.toml URLs updated for repo rename to `mmoe-recsys`
+- MLflow metric names used `@` (rejected by MLflow validator): `recall@K` → `recall_at_K`, etc.
+- `recsys_pb2_grpc.py` used flat `import recsys_pb2` instead of relative import — crashed at runtime
+- `RecommendationPipeline` now accepts separate `retrieval_model_dir` and `ranking_model_dir` — eliminates need to manually copy ranking model into retrieval dir
 
 ## [0.4.0] - 2026-05-24
 

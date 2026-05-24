@@ -122,13 +122,10 @@ uv run python scripts/train_ranking.py
 # 4. Build the Faiss vector index
 uv run python scripts/build_index.py
 
-# 5. Copy ranking model alongside retrieval models (pipeline expects all in one dir)
-cp artifacts/models/ranking/mmoe_deepfm.onnx artifacts/models/retrieval/
-
-# 6. Populate the feature store with user/item data
+# 5. Populate the feature store with user/item data
 uv run python scripts/populate_feature_store.py
 
-# 7. Start the gRPC server
+# 6. Start the gRPC server
 uv run python scripts/serve.py
 ```
 
