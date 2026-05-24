@@ -16,7 +16,7 @@ Monorepo with 5 uv workspace packages under `packages/`:
 
 ```bash
 uv sync                    # Install all workspace packages + dev deps
-uv run pytest              # Run full test suite (83 tests)
+uv run pytest              # Run full test suite
 uv run pytest tests/integration/  # Integration tests only
 uv run ruff check .        # Lint
 uv run mypy packages/      # Type check
@@ -63,7 +63,7 @@ recsys-common is the only cross-cutting dependency. Retrieval and ranking do not
 7. Update tests at each layer
 
 **Swapping an infrastructure component:**
-The `VectorIndex` and `FeatureStore` protocols define the interface. Implement the protocol (see `MilvusIndex` or `RedisFeatureStore` stubs), then pass the new implementation to `RecommendationPipeline`.
+The `VectorIndex` protocol (`recsys_retrieval.index`) and `FeatureStore` protocol (`recsys_serving.feature_store`) define the interfaces. Implement the protocol, then pass the new implementation to `RecommendationPipeline`.
 
 ## Scripts
 

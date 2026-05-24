@@ -169,7 +169,7 @@ Starts a gRPC server that runs the full recommendation pipeline:
 ## Testing
 
 ```bash
-# Run the full test suite (83 tests)
+# Run the full test suite
 uv run pytest
 
 # Run a specific package's tests
