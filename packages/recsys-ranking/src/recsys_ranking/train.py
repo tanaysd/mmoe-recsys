@@ -4,6 +4,7 @@ import dataclasses
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse, urlunparse
 
 import mlflow
 import numpy as np
@@ -86,7 +87,7 @@ def train_ranking(
     start_epoch = 0
 
     if cfg.resume_from:
-        ckpt = torch.load(cfg.resume_from, weights_only=False, map_location=device)
+        ckpt = torch.load(cfg.resume_from, weights_only=True, map_location=device)
         model.load_state_dict(ckpt["model_state_dict"])
         optimizer.load_state_dict(ckpt["optimizer_state_dict"])
         start_epoch = ckpt["epoch"] + 1
@@ -95,7 +96,13 @@ def train_ranking(
         logger.info(f"Resumed from checkpoint at epoch {start_epoch}")
 
     with mlflow.start_run(run_name="ranking"):
-        mlflow.log_params(dataclasses.asdict(cfg))
+        params = dataclasses.asdict(cfg)
+        if params.get("mlflow_tracking_uri"):
+            parsed = urlparse(params["mlflow_tracking_uri"])
+            if parsed.username or parsed.password:
+                redacted = parsed._replace(netloc=parsed.hostname or "")
+                params["mlflow_tracking_uri"] = urlunparse(redacted)
+        mlflow.log_params(params)
 
         for epoch in range(start_epoch, cfg.epochs):
             model.train()

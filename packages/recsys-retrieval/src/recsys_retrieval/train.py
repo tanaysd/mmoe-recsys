@@ -4,6 +4,7 @@ import dataclasses
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse, urlunparse
 
 import mlflow
 import numpy as np
@@ -96,7 +97,7 @@ def train_retrieval(
     best_metrics: dict[str, float] = {}
 
     if cfg.resume_from:
-        ckpt = torch.load(cfg.resume_from, weights_only=False, map_location=device)
+        ckpt = torch.load(cfg.resume_from, weights_only=True, map_location=device)
         model.load_state_dict(ckpt["model_state_dict"])
         optimizer.load_state_dict(ckpt["optimizer_state_dict"])
         scheduler.load_state_dict(ckpt["scheduler_state_dict"])
@@ -105,7 +106,13 @@ def train_retrieval(
         logger.info(f"Resumed from checkpoint epoch {ckpt['epoch']}, best_recall={best_recall:.4f}")
 
     with mlflow.start_run(run_name="retrieval"):
-        mlflow.log_params(dataclasses.asdict(cfg))
+        params = dataclasses.asdict(cfg)
+        if params.get("mlflow_tracking_uri"):
+            parsed = urlparse(params["mlflow_tracking_uri"])
+            if parsed.username or parsed.password:
+                redacted = parsed._replace(netloc=parsed.hostname or "")
+                params["mlflow_tracking_uri"] = urlunparse(redacted)
+        mlflow.log_params(params)
 
         for epoch in range(start_epoch, cfg.epochs):
             model.train()

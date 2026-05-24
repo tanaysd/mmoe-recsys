@@ -16,7 +16,7 @@ class FeatureStore(Protocol):
 
 class SqliteFeatureStore:
     def __init__(self, db_path: Path) -> None:
-        self._conn = sqlite3.connect(str(db_path))
+        self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
         self._conn.execute("CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, data TEXT)")
         self._conn.execute("CREATE TABLE IF NOT EXISTS items (item_id TEXT PRIMARY KEY, data TEXT)")
         self._conn.execute(

@@ -117,8 +117,7 @@ class RecommendationPipeline:
                 }
             )
 
-        self._pp_config.top_n = top_n
-        final = postprocess(result_candidates, self._pp_config)
+        final = postprocess(result_candidates, self._pp_config, top_n=top_n)
 
         return [
             {

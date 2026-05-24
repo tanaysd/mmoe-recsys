@@ -11,7 +11,9 @@ class PostprocessConfig:
     business_multipliers: dict[str, float] = field(default_factory=dict)
 
 
-def postprocess(candidates: list[dict], config: PostprocessConfig) -> list[dict]:
+def postprocess(
+    candidates: list[dict], config: PostprocessConfig, top_n: int | None = None
+) -> list[dict]:
     candidates = [dict(c) for c in candidates]
 
     for c in candidates:
@@ -34,4 +36,5 @@ def postprocess(candidates: list[dict], config: PostprocessConfig) -> list[dict]
             diverse.append(c)
             cat_counts[c["category"]] += 1
 
-    return diverse[: config.top_n]
+    limit = top_n if top_n is not None else config.top_n
+    return diverse[:limit]
