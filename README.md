@@ -4,6 +4,25 @@
 
 A production-grade two-stage recommendation system with retrieval and ranking, built as a Python monorepo with uv workspaces.
 
+## How to Use This Repo
+
+This repo is a **fully runnable reference implementation** of a modern industrial recommendation system. Everything works end-to-end out of the box — synthetic data generation, model training, index building, and gRPC serving.
+
+**Learn from it.** The codebase demonstrates key patterns used in production recommender systems at companies like Pinterest, including:
+- Two-stage retrieval→ranking architecture with separate model optimization
+- Zero online/offline skew via a shared `FeatureProcessor` for training and serving
+- Multi-task learning (CTR + CVR) with gradient masking and MMoE gating
+- DCN cross-layers for explicit feature interaction modeling
+- ONNX export for framework-free inference
+
+**Run it.** Clone, install with `uv sync`, and execute the 5-step pipeline in [Quick Start](#quick-start) to generate data, train both models, build a vector index, and serve recommendations over gRPC — all locally, no external services required.
+
+**Adapt it.** The system is designed for easy extension:
+- **Swap infrastructure** — `FeatureStore` and `VectorIndex` are Python Protocols. Replace SQLite with Redis or Faiss with Milvus by implementing the interface.
+- **Add features** — add a field to the Pydantic schema, a transform in `FeatureProcessor`, and the pipeline handles the rest with no skew risk.
+- **Change models** — retrieval and ranking are independent packages. Swap the Two-Tower for a different retrieval model, or replace MMoE-DeepFM with your own ranker.
+- **Bring your own data** — replace `recsys-data` synthetic generation with your dataset. The compilation step produces the same frozen artifacts (vocab, stats, popularity) regardless of data source.
+
 ## Architecture
 
 ### System Overview
