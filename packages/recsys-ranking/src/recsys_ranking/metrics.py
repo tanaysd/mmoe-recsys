@@ -33,6 +33,12 @@ def compute_gauc(
     return weighted_auc_sum / weight_sum
 
 
+def compute_auc(labels: np.ndarray, predictions: np.ndarray) -> float:
+    if len(np.unique(labels)) < 2:
+        return 0.0
+    return _auc(labels, predictions)
+
+
 def _auc(labels: np.ndarray, predictions: np.ndarray) -> float:
     pos = predictions[labels == 1]
     neg = predictions[labels == 0]

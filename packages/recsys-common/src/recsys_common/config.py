@@ -1,4 +1,9 @@
+from __future__ import annotations
+
 from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
 
 
 @dataclass(frozen=True)
@@ -14,3 +19,11 @@ class ModelConfig:
     max_session_clicks: int = 3
     retrieval_top_k: int = 200
     diversity_max_per_category: int = 3
+
+
+def load_config(path: Path, overrides: dict | None = None) -> dict:
+    with open(path) as f:
+        cfg = yaml.safe_load(f) or {}
+    if overrides:
+        cfg.update({k: v for k, v in overrides.items() if v is not None})
+    return cfg

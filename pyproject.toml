@@ -17,6 +17,7 @@ dev-dependencies = [
     "pytest>=8.0",
     "ruff>=0.4",
     "mypy>=1.10",
+    "mlflow>=2.12",
 ]
 
 [tool.pytest.ini_options]

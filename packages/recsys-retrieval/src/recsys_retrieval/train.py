@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import dataclasses
 import logging
 from dataclasses import dataclass
 from pathlib import Path
 
+import mlflow
 import numpy as np
 import torch
 import torch.nn as nn
@@ -14,6 +16,7 @@ from torch.utils.data import DataLoader
 from recsys_retrieval.dataset import RetrievalDataset, retrieval_collate_fn
 from recsys_retrieval.index import FaissIndex
 from recsys_retrieval.loss import info_nce_loss_with_logq
+from recsys_retrieval.metrics import hit_rate_at_k, mrr_at_k, ndcg_at_k
 from recsys_retrieval.model import ItemTower, TwoTowerModel, UserTower
 
 logger = logging.getLogger(__name__)
@@ -27,6 +30,8 @@ class TrainConfig:
     weight_decay: float = 1e-5
     warmup_steps: int = 1000
     eval_top_k: int = 100
+    mlflow_tracking_uri: str | None = None
+    resume_from: Path | None = None
 
 
 def train_retrieval(
@@ -38,14 +43,23 @@ def train_retrieval(
     output_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+    if cfg.mlflow_tracking_uri:
+        mlflow.set_tracking_uri(cfg.mlflow_tracking_uri)
+
     train_ds = RetrievalDataset(artifacts_dir, split="train")
     val_ds = RetrievalDataset(artifacts_dir, split="val")
 
     train_loader = DataLoader(
-        train_ds, batch_size=cfg.batch_size, shuffle=True, collate_fn=retrieval_collate_fn
+        train_ds,
+        batch_size=cfg.batch_size,
+        shuffle=True,
+        collate_fn=retrieval_collate_fn,
     )
     val_loader = DataLoader(
-        val_ds, batch_size=cfg.batch_size, shuffle=False, collate_fn=retrieval_collate_fn
+        val_ds,
+        batch_size=cfg.batch_size,
+        shuffle=False,
+        collate_fn=retrieval_collate_fn,
     )
 
     processor = train_ds._processor
@@ -67,60 +81,125 @@ def train_retrieval(
         ),
     ).to(device)
 
-    optimizer = AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
+    optimizer = AdamW(
+        model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay
+    )
     total_steps = len(train_loader) * cfg.epochs
-    warmup = LinearLR(optimizer, start_factor=0.01, total_iters=min(cfg.warmup_steps, total_steps))
-    cosine = CosineAnnealingLR(optimizer, T_max=max(total_steps - cfg.warmup_steps, 1))
-    scheduler = SequentialLR(optimizer, [warmup, cosine], milestones=[cfg.warmup_steps])
+    warmup = LinearLR(
+        optimizer,
+        start_factor=0.01,
+        total_iters=min(cfg.warmup_steps, total_steps),
+    )
+    cosine = CosineAnnealingLR(
+        optimizer, T_max=max(total_steps - cfg.warmup_steps, 1)
+    )
+    scheduler = SequentialLR(
+        optimizer, [warmup, cosine], milestones=[cfg.warmup_steps]
+    )
 
+    start_epoch = 0
     best_recall = 0.0
-    for epoch in range(cfg.epochs):
-        model.train()
-        total_loss = 0.0
-        for user_batch, item_batch, log_q in train_loader:
-            user_batch = {k: v.to(device) for k, v in user_batch.items()}
-            item_batch = {k: v.to(device) for k, v in item_batch.items()}
-            log_q = log_q.to(device)
+    best_metrics: dict[str, float] = {}
 
-            u, v = model(user_batch, item_batch)
-            loss = info_nce_loss_with_logq(u, v, log_q)
+    if cfg.resume_from:
+        ckpt = torch.load(
+            cfg.resume_from, weights_only=False, map_location=device
+        )
+        model.load_state_dict(ckpt["model_state_dict"])
+        optimizer.load_state_dict(ckpt["optimizer_state_dict"])
+        scheduler.load_state_dict(ckpt["scheduler_state_dict"])
+        start_epoch = ckpt["epoch"] + 1
+        best_recall = ckpt["best_recall"]
+        logger.info(
+            f"Resumed from checkpoint epoch {ckpt['epoch']}, "
+            f"best_recall={best_recall:.4f}"
+        )
 
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            scheduler.step()
-            total_loss += loss.item()
+    with mlflow.start_run(run_name="retrieval"):
+        mlflow.log_params(dataclasses.asdict(cfg))
 
-        avg_loss = total_loss / max(len(train_loader), 1)
-        logger.info(f"Epoch {epoch + 1}/{cfg.epochs} — Loss: {avg_loss:.4f}")
+        for epoch in range(start_epoch, cfg.epochs):
+            model.train()
+            total_loss = 0.0
+            for user_batch, item_batch, log_q in train_loader:
+                user_batch = {
+                    k: v.to(device) for k, v in user_batch.items()
+                }
+                item_batch = {
+                    k: v.to(device) for k, v in item_batch.items()
+                }
+                log_q = log_q.to(device)
 
-        recall = _eval_recall(model, val_loader, device, cfg.eval_top_k)
-        logger.info(f"Epoch {epoch + 1}/{cfg.epochs} — Recall@{cfg.eval_top_k}: {recall:.4f}")
+                u, v = model(user_batch, item_batch)
+                loss = info_nce_loss_with_logq(u, v, log_q)
 
-        if recall > best_recall:
-            best_recall = recall
-            torch.save(model.state_dict(), output_dir / "best_model.pt")
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+                scheduler.step()
+                total_loss += loss.item()
 
-    best_path = output_dir / "best_model.pt"
-    model.load_state_dict(torch.load(best_path, weights_only=True, map_location=device))
-    _export_onnx(model, output_dir, device)
+            avg_loss = total_loss / max(len(train_loader), 1)
+            logger.info(
+                f"Epoch {epoch + 1}/{cfg.epochs} — "
+                f"Loss: {avg_loss:.4f}"
+            )
+            mlflow.log_metrics({"train_loss": avg_loss}, step=epoch)
 
-    return {"best_recall": best_recall}
+            metrics = _eval_retrieval(
+                model, val_loader, device, cfg.eval_top_k
+            )
+            mlflow.log_metrics(metrics, step=epoch)
+            recall = metrics[f"recall@{cfg.eval_top_k}"]
+            logger.info(
+                f"Epoch {epoch + 1}/{cfg.epochs} — "
+                f"Recall@{cfg.eval_top_k}: {recall:.4f}"
+            )
+
+            if recall > best_recall:
+                best_recall = recall
+                best_metrics = metrics
+                torch.save(
+                    model.state_dict(), output_dir / "best_model.pt"
+                )
+                checkpoint = {
+                    "epoch": epoch,
+                    "model_state_dict": model.state_dict(),
+                    "optimizer_state_dict": optimizer.state_dict(),
+                    "scheduler_state_dict": scheduler.state_dict(),
+                    "best_recall": best_recall,
+                }
+                torch.save(checkpoint, output_dir / "checkpoint.pt")
+
+        best_path = output_dir / "best_model.pt"
+        model.load_state_dict(
+            torch.load(best_path, weights_only=True, map_location=device)
+        )
+        _export_onnx(model, output_dir, device)
+
+        mlflow.log_artifact(str(output_dir / "user_tower.onnx"))
+        mlflow.log_artifact(str(output_dir / "item_tower.onnx"))
+
+    return best_metrics
 
 
-def _eval_recall(
+def _eval_retrieval(
     model: TwoTowerModel,
     val_loader: DataLoader,
     device: torch.device,
     top_k: int,
-) -> float:
+) -> dict[str, float]:
     model.eval()
     all_user_vecs = []
     all_item_vecs = []
     with torch.no_grad():
         for user_batch, item_batch, _ in val_loader:
-            user_batch = {k: v.to(device) for k, v in user_batch.items()}
-            item_batch = {k: v.to(device) for k, v in item_batch.items()}
+            user_batch = {
+                k: v.to(device) for k, v in user_batch.items()
+            }
+            item_batch = {
+                k: v.to(device) for k, v in item_batch.items()
+            }
             u, v = model(user_batch, item_batch)
             all_user_vecs.append(u.cpu())
             all_item_vecs.append(v.cpu())
@@ -132,14 +211,26 @@ def _eval_recall(
     ids = list(range(len(item_vecs)))
     index.build(item_vecs.astype(np.float32), [str(i) for i in ids])
 
-    hits = 0
-    for i in range(len(user_vecs)):
-        results = index.query(user_vecs[i].astype(np.float32), top_k=top_k)
-        retrieved_ids = {int(r[0]) for r in results}
-        if i in retrieved_ids:
-            hits += 1
+    total_recall = 0.0
+    total_mrr = 0.0
+    total_ndcg = 0.0
+    n = len(user_vecs)
 
-    return hits / max(len(user_vecs), 1)
+    for i in range(n):
+        results = index.query(
+            user_vecs[i].astype(np.float32), top_k=top_k
+        )
+        ranked_list = [int(r[0]) for r in results]
+        total_recall += hit_rate_at_k(i, ranked_list)
+        total_mrr += mrr_at_k(i, ranked_list)
+        total_ndcg += ndcg_at_k(i, ranked_list)
+
+    denom = max(n, 1)
+    return {
+        f"recall@{top_k}": total_recall / denom,
+        f"ndcg@{top_k}": total_ndcg / denom,
+        f"mrr@{top_k}": total_mrr / denom,
+    }
 
 
 def _export_onnx(model: TwoTowerModel, output_dir: Path, device: torch.device) -> None:

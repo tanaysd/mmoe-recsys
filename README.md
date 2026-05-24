@@ -140,7 +140,14 @@ Trains a Two-Tower model (UserTower + ItemTower) with:
 - **InfoNCE loss** with in-batch negatives
 - **LogQ popularity correction** to avoid over-representing popular items
 - Cosine warmup + decay learning rate schedule
+- Evaluation: Recall@K, NDCG@K, MRR@K
+- **MLflow tracking**: params, per-epoch metrics, ONNX artifacts
+- **Checkpoint/resume**: saves full training state, resume via `--resume-from`
 - Exports both towers as separate ONNX models
+
+```bash
+uv run python scripts/train_retrieval.py --config configs/retrieval.yaml
+```
 
 ### 3. Train Ranking (`scripts/train_ranking.py`)
 
@@ -150,8 +157,15 @@ Trains a Multi-Task MMoE-DeepFM with:
 - **Parallel FM component** (1st-order linear + 2nd-order factorization)
 - **Dual heads**: CTR (click-through rate) + CVR (conversion rate)
 - **Gradient masking**: CVR loss computed only on clicked samples
+- Evaluation: val_loss, CTR AUC, CVR AUC, CTR log-loss, CVR log-loss
+- **MLflow tracking**: params, per-epoch metrics, ONNX artifact
+- **Checkpoint/resume**: saves full training state, resume via `--resume-from`
 - Early stopping on validation loss with patience=5
 - Exports as single ONNX model
+
+```bash
+uv run python scripts/train_ranking.py --config configs/ranking.yaml
+```
 
 ### 4. Build Index (`scripts/build_index.py`)
 
@@ -192,6 +206,9 @@ uv run mypy packages/
 .
 ├── pyproject.toml                    # Workspace root: uv, pytest, ruff, mypy config
 ├── conftest.py                       # PyTorch/OMP initialization
+├── configs/                          # YAML config files for training
+│   ├── retrieval.yaml
+│   └── ranking.yaml
 ├── proto/
 │   └── recsys.proto                  # gRPC service definition
 ├── packages/

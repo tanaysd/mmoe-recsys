@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0] - 2026-05-24
+
+### Added
+- **MLflow experiment tracking** for both retrieval and ranking training — logs params, per-epoch metrics, and ONNX artifacts
+- **Checkpoint/resume** for both training scripts — saves full training state (model, optimizer, scheduler, epoch, best metric) and resumes via `--resume-from`
+- **Richer retrieval evaluation**: `_eval_retrieval` returns Recall@K, NDCG@K, MRR@K (was Recall@K only)
+- **Richer ranking evaluation**: `_eval_ranking` returns val_loss, CTR AUC, CVR AUC, CTR log-loss, CVR log-loss (was val_loss only)
+- `compute_auc()` in ranking metrics — global AUC with edge-case handling for single-class labels
+- Retrieval metrics module (`recsys_retrieval.metrics`): `hit_rate_at_k`, `mrr_at_k`, `ndcg_at_k`
+- YAML config loading via `load_config()` in `recsys_common.config` — reads YAML files with CLI override support
+- Example config files: `configs/retrieval.yaml`, `configs/ranking.yaml`
+- `--config` flag on `train_retrieval.py` and `train_ranking.py` scripts
+- `pyyaml>=6.0` dependency in recsys-common, `mlflow>=2.12` in root dev-dependencies
+
 ## [0.1.1] - 2026-05-23
 
 ### Fixed

@@ -65,6 +65,21 @@ recsys-common is the only cross-cutting dependency. Retrieval and ranking do not
 **Swapping an infrastructure component:**
 The `VectorIndex` protocol (`recsys_retrieval.index`) and `FeatureStore` protocol (`recsys_serving.feature_store`) define the interfaces. Implement the protocol, then pass the new implementation to `RecommendationPipeline`.
 
+## Experiment Tracking (MLflow)
+
+Both training scripts log to MLflow automatically: params, per-epoch metrics, and ONNX artifacts. Default tracking URI is local `./mlruns`. Override via `mlflow_tracking_uri` in config YAML or `TrainConfig`.
+
+```bash
+uv run python scripts/train_retrieval.py --config configs/retrieval.yaml
+mlflow ui  # View runs at http://localhost:5000
+```
+
+## Config & Checkpoint
+
+- YAML config: `configs/retrieval.yaml`, `configs/ranking.yaml` — loaded via `--config` flag on training scripts, with CLI args as overrides.
+- Checkpoint/resume: both training scripts save `checkpoint.pt` (model + optimizer + scheduler + epoch + best metric). Resume via `--resume-from path/to/checkpoint.pt`.
+- `load_config()` in `recsys_common.config` handles YAML loading with dict override merging.
+
 ## Scripts
 
 All CLI entry points are in `scripts/`. They are thin wrappers around package functions:
@@ -72,7 +87,7 @@ All CLI entry points are in `scripts/`. They are thin wrappers around package fu
 | Script | What it does |
 |--------|-------------|
 | `generate_data.py` | Generates synthetic data → compiles to artifacts |
-| `train_retrieval.py` | Trains Two-Tower model → exports ONNX |
-| `train_ranking.py` | Trains MMoE-DeepFM → exports ONNX |
+| `train_retrieval.py` | Trains Two-Tower model → exports ONNX (supports `--config`, `--resume-from`) |
+| `train_ranking.py` | Trains MMoE-DeepFM → exports ONNX (supports `--config`, `--resume-from`) |
 | `build_index.py` | Runs items through Item Tower → builds Faiss index |
 | `serve.py` | Starts gRPC server on port 50051 |
