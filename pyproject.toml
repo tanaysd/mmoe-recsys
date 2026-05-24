@@ -1,5 +1,5 @@
 [project]
-name = "tanay-recsys-v1"
+name = "mmoe-recsys"
 version = "0.1.0"
 description = "A production-grade two-stage recommendation system with retrieval and ranking"
 requires-python = ">=3.11"
@@ -8,8 +8,8 @@ license = {text = "MIT"}
 readme = "README.md"
 
 [project.urls]
-Homepage = "https://github.com/tanaysd/tanay-recsys-v1"
-Repository = "https://github.com/tanaysd/tanay-recsys-v1"
+Homepage = "https://github.com/tanaysd/mmoe-recsys"
+Repository = "https://github.com/tanaysd/mmoe-recsys"
 
 [tool.uv.workspace]
 members = [

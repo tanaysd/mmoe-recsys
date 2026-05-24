@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 MAX_TOP_N = 100
-MAX_RETRIEVAL_K = 1000
+MAX_RETRIEVAL_K = 900
 
 
 class RecommendationServicer(recsys_pb2_grpc.RecommendationServiceServicer):

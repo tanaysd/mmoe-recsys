@@ -102,4 +102,6 @@ All CLI entry points are in `scripts/`. They are thin wrappers around package fu
 | `train_retrieval.py` | Trains Two-Tower model → exports ONNX (supports `--config`, `--resume-from`) |
 | `train_ranking.py` | Trains MMoE-DeepFM → exports ONNX (supports `--config`, `--resume-from`) |
 | `build_index.py` | Runs items through Item Tower → builds Faiss index |
+| `populate_feature_store.py` | Loads user/item parquet data into SQLite feature store |
+| `example_client.py` | Sends a test recommendation request to the gRPC server |
 | `serve.py` | Starts gRPC server on port 50051 |
