@@ -1,7 +1,7 @@
 import math
 
 import numpy as np
-from recsys_ranking.metrics import compute_gauc, compute_log_loss
+from recsys_ranking.metrics import compute_auc, compute_gauc, compute_log_loss
 
 
 def test_log_loss_perfect_predictions():
@@ -50,3 +50,27 @@ def test_gauc_skips_single_class_users():
     gauc = compute_gauc(user_ids, labels, preds)
     # Only u2 contributes (u1 has single class)
     assert gauc == 1.0
+
+
+class TestComputeAuc:
+    def test_perfect_auc(self):
+        labels = np.array([0, 0, 1, 1])
+        preds = np.array([0.1, 0.2, 0.8, 0.9])
+        assert compute_auc(labels, preds) == 1.0
+
+    def test_random_auc_near_half(self):
+        np.random.seed(42)
+        labels = np.array([0, 1] * 50)
+        preds = np.random.rand(100)
+        auc = compute_auc(labels, preds)
+        assert 0.3 < auc < 0.7
+
+    def test_single_class_returns_zero(self):
+        labels = np.array([1, 1, 1])
+        preds = np.array([0.5, 0.6, 0.7])
+        assert compute_auc(labels, preds) == 0.0
+
+    def test_worst_auc(self):
+        labels = np.array([1, 1, 0, 0])
+        preds = np.array([0.1, 0.2, 0.8, 0.9])
+        assert compute_auc(labels, preds) == 0.0
