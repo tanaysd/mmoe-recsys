@@ -2,6 +2,7 @@ import argparse
 import logging
 from pathlib import Path
 
+from recsys_common.config import load_config
 from recsys_ranking.train import TrainConfig, train_ranking
 
 logging.basicConfig(level=logging.INFO)
@@ -9,14 +10,25 @@ logging.basicConfig(level=logging.INFO)
 
 def main():
     parser = argparse.ArgumentParser(description="Train MMoE-DeepFM ranking model")
+    parser.add_argument("--config", type=Path, default=None)
     parser.add_argument("--artifacts-dir", type=Path, default=Path("artifacts/compiled"))
     parser.add_argument("--output-dir", type=Path, default=Path("artifacts/models/ranking"))
-    parser.add_argument("--epochs", type=int, default=20)
-    parser.add_argument("--batch-size", type=int, default=512)
-    parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--epochs", type=int, default=None)
+    parser.add_argument("--batch-size", type=int, default=None)
+    parser.add_argument("--lr", type=float, default=None)
     args = parser.parse_args()
 
-    cfg = TrainConfig(epochs=args.epochs, batch_size=args.batch_size, lr=args.lr)
+    if args.config:
+        overrides = {k: v for k, v in {"epochs": args.epochs, "batch_size": args.batch_size, "lr": args.lr}.items() if v is not None}
+        cfg_dict = load_config(args.config, overrides)
+        cfg = TrainConfig(**{k: v for k, v in cfg_dict.items() if k in TrainConfig.__dataclass_fields__})
+    else:
+        cfg = TrainConfig(
+            **({"epochs": args.epochs} if args.epochs else {}),
+            **({"batch_size": args.batch_size} if args.batch_size else {}),
+            **({"lr": args.lr} if args.lr else {}),
+        )
+
     metrics = train_ranking(args.artifacts_dir, args.output_dir, cfg)
     logging.info(f"Training complete. Metrics: {metrics}")
 

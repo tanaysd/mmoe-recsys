@@ -1,0 +1,7 @@
+epochs: 20
+batch_size: 512
+lr: 0.001
+weight_decay: 0.00001
+patience: 5
+alpha_ctr: 1.0
+alpha_cvr: 1.0
