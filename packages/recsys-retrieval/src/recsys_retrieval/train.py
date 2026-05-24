@@ -137,7 +137,7 @@ def train_retrieval(
 
             metrics = _eval_retrieval(model, val_loader, device, cfg.eval_top_k)
             mlflow.log_metrics(metrics, step=epoch)
-            recall = metrics[f"recall@{cfg.eval_top_k}"]
+            recall = metrics[f"recall_at_{cfg.eval_top_k}"]
             logger.info(f"Epoch {epoch + 1}/{cfg.epochs} — Recall@{cfg.eval_top_k}: {recall:.4f}")
 
             if recall > best_recall:
@@ -201,9 +201,9 @@ def _eval_retrieval(
 
     denom = max(n, 1)
     return {
-        f"recall@{top_k}": total_recall / denom,
-        f"ndcg@{top_k}": total_ndcg / denom,
-        f"mrr@{top_k}": total_mrr / denom,
+        f"recall_at_{top_k}": total_recall / denom,
+        f"ndcg_at_{top_k}": total_ndcg / denom,
+        f"mrr_at_{top_k}": total_mrr / denom,
     }
 
 

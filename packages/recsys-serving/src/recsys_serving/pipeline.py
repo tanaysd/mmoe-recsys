@@ -18,7 +18,8 @@ class RecommendationPipeline:
     def __init__(
         self,
         artifacts_dir: Path,
-        model_dir: Path,
+        retrieval_model_dir: Path,
+        ranking_model_dir: Path,
         feature_store: FeatureStore,
         postprocess_config: PostprocessConfig | None = None,
     ) -> None:
@@ -27,9 +28,9 @@ class RecommendationPipeline:
         self._config = ModelConfig()
         self._pp_config = postprocess_config or PostprocessConfig()
 
-        self._user_tower = ort.InferenceSession(str(model_dir / "user_tower.onnx"))
-        self._ranking_model = ort.InferenceSession(str(model_dir / "mmoe_deepfm.onnx"))
-        self._index = FaissIndex.load(model_dir / "faiss_index")
+        self._user_tower = ort.InferenceSession(str(retrieval_model_dir / "user_tower.onnx"))
+        self._ranking_model = ort.InferenceSession(str(ranking_model_dir / "mmoe_deepfm.onnx"))
+        self._index = FaissIndex.load(retrieval_model_dir / "faiss_index")
 
     def recommend(
         self,

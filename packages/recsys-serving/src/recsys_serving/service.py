@@ -48,14 +48,16 @@ class RecommendationServicer(recsys_pb2_grpc.RecommendationServiceServicer):
 
 def serve(
     artifacts_dir: Path,
-    model_dir: Path,
+    retrieval_model_dir: Path,
+    ranking_model_dir: Path,
     db_path: Path,
     port: int = 50051,
 ) -> None:
     feature_store = SqliteFeatureStore(db_path)
     pipeline = RecommendationPipeline(
         artifacts_dir=artifacts_dir,
-        model_dir=model_dir,
+        retrieval_model_dir=retrieval_model_dir,
+        ranking_model_dir=ranking_model_dir,
         feature_store=feature_store,
     )
     servicer = RecommendationServicer(pipeline)
