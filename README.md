@@ -8,7 +8,12 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.2%2B-ee4c2c.svg)](https://pytorch.org/)
 [![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-1.17%2B-005CED.svg)](https://onnxruntime.ai/)
 
-A production-grade two-stage recommendation system with retrieval and ranking, built as a Python monorepo with uv workspaces.
+A production-shaped two-stage recommendation system with retrieval and ranking, built as a Python monorepo with uv workspaces.
+
+> **Reference implementation, not a deployable service.** The defaults
+> here favor "runs end-to-end on your laptop" over "ready for the public
+> internet" — see [Production readiness](#production-readiness) before
+> deploying any of it.
 
 ## How to Use This Repo
 
@@ -21,7 +26,7 @@ This repo is a **fully runnable reference implementation** of a modern industria
 - DCN cross-layers for explicit feature interaction modeling
 - ONNX export for framework-free inference
 
-**Run it.** Clone, install with `uv sync`, and execute the 5-step pipeline in [Quick Start](#quick-start) to generate data, train both models, build a vector index, and serve recommendations over gRPC — all locally, no external services required.
+**Run it.** Clone, install with `uv sync`, and execute the 6-step pipeline in [Quick Start](#quick-start) to generate data, train both models, build a vector index, populate the feature store, and serve recommendations over gRPC — all locally, no external services required.
 
 **Adapt it.** The system is designed for easy extension:
 - **Swap infrastructure** — `FeatureStore` and `VectorIndex` are Python Protocols. Replace SQLite with Redis or Faiss with Milvus by implementing the interface.
@@ -183,6 +188,10 @@ Trains a Two-Tower model (UserTower + ItemTower) with:
 
 ```bash
 uv run python scripts/train_retrieval.py --config configs/retrieval.yaml
+# Resume from a previous run:
+uv run python scripts/train_retrieval.py \
+    --config configs/retrieval.yaml \
+    --resume-from artifacts/models/retrieval/checkpoint.pt
 ```
 
 ### 3. Train Ranking (`scripts/train_ranking.py`)
@@ -202,6 +211,10 @@ Trains a Multi-Task MMoE-DeepFM with:
 
 ```bash
 uv run python scripts/train_ranking.py --config configs/ranking.yaml
+# Resume from a previous run:
+uv run python scripts/train_ranking.py \
+    --config configs/ranking.yaml \
+    --resume-from artifacts/models/ranking/checkpoint.pt
 ```
 
 ### 4. Build Index (`scripts/build_index.py`)
@@ -286,3 +299,40 @@ uv run mypy packages/
 **ONNX serving**: PyTorch models export to ONNX for inference via ONNX Runtime, removing the PyTorch dependency from the serving path.
 
 **Protocol-based abstractions**: `VectorIndex` and `FeatureStore` are Python Protocol classes, allowing Faiss→Milvus and SQLite→Redis swaps without changing the pipeline.
+
+**Reproducibility**: Both training scripts call `recsys_common.seed.set_seed(cfg.seed)` (default `42`) before constructing the model, so two runs against the same artifacts produce identical metrics and ONNX exports. Override via `--seed N` on the CLI or `seed: N` in YAML.
+
+## Production readiness
+
+The gRPC server, feature store, and pipeline are intentionally lightweight so you can read the whole stack in an afternoon. Before exposing any of this beyond `localhost`, you should add:
+
+| Gap                          | Where to plug it in                                                                  |
+|------------------------------|--------------------------------------------------------------------------------------|
+| TLS                          | `recsys_serving.service.serve` — replace `add_insecure_port` with `add_secure_port`. |
+| Authentication               | Add a `grpc.ServerInterceptor` (bearer token / mTLS) when constructing the server.   |
+| Per-user authorization       | Validate the caller is permitted to ask for the requested `user_id`.                 |
+| Rate limiting                | Same interceptor hook, or front the service with a reverse proxy.                    |
+| Unknown-user handling        | `RecommendationPipeline.recommend` silently fabricates a default user — switch to `NOT_FOUND`. |
+| Multi-writer feature store   | Swap `SqliteFeatureStore` for `RedisFeatureStore` / similar via the `FeatureStore` Protocol. |
+| Observability                | Add OpenTelemetry / Prometheus interceptors at the gRPC layer.                       |
+
+See [`SECURITY.md`](SECURITY.md) and [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md) for the full posture and per-finding context.
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for dev setup, required checks, and conventions. PRs are welcome — bug fixes, ML correctness improvements, new metrics, and additional `VectorIndex` / `FeatureStore` implementations are the easiest path in.
+
+### Regenerating gRPC stubs
+
+After editing `proto/recsys.proto`, regenerate the Python stubs in place:
+
+```bash
+uv run python -m grpc_tools.protoc \
+    -I proto \
+    --python_out=packages/recsys-serving/src/recsys_serving \
+    --pyi_out=packages/recsys-serving/src/recsys_serving \
+    --grpc_python_out=packages/recsys-serving/src/recsys_serving \
+    proto/recsys.proto
+```
+
+The generated `recsys_pb2.py`, `recsys_pb2.pyi`, and `recsys_pb2_grpc.py` files are checked in and excluded from ruff via `extend-exclude` in `pyproject.toml`.
