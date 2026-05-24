@@ -107,13 +107,15 @@ class RecommendationPipeline:
         for i, iid in enumerate(valid_ids):
             item_price = raw_items[iid].item_price
             ev_score = float(ctr_probs[i] * cvr_probs[i] * item_price)
-            result_candidates.append({
-                "item_id": iid,
-                "score": ev_score,
-                "ctr_score": float(ctr_probs[i]),
-                "cvr_score": float(cvr_probs[i]),
-                "category": raw_items[iid].item_category,
-            })
+            result_candidates.append(
+                {
+                    "item_id": iid,
+                    "score": ev_score,
+                    "ctr_score": float(ctr_probs[i]),
+                    "cvr_score": float(cvr_probs[i]),
+                    "category": raw_items[iid].item_category,
+                }
+            )
 
         self._pp_config.top_n = top_n
         final = postprocess(result_candidates, self._pp_config)

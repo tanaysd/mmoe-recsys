@@ -66,8 +66,12 @@ class RetrievalDataset(Dataset):
         pu = self._processor.process_user(user, ctx)
         pi = self._processor.process_item(item)
 
-        cat_indices, cat_mask = pad_and_mask(pu.historic_category_indices, self._config.max_historic_categories)
-        click_indices, click_mask = pad_and_mask(pu.session_click_indices, self._config.max_session_clicks)
+        cat_indices, cat_mask = pad_and_mask(
+            pu.historic_category_indices, self._config.max_historic_categories
+        )
+        click_indices, click_mask = pad_and_mask(
+            pu.session_click_indices, self._config.max_session_clicks
+        )
 
         log_q = self._item_log_q.get(iid, np.log(1e-10))
 
@@ -97,7 +101,9 @@ def retrieval_collate_fn(batch: list[dict]) -> tuple[dict, dict, torch.Tensor]:
         "session_click_indices": torch.tensor([b["session_click_indices"] for b in batch]),
         "session_click_mask": torch.tensor([b["session_click_mask"] for b in batch]),
         "device_type_idx": torch.tensor([b["device_type_idx"] for b in batch]),
-        "hour_of_day_scaled": torch.tensor([b["hour_of_day_scaled"] for b in batch], dtype=torch.float),
+        "hour_of_day_scaled": torch.tensor(
+            [b["hour_of_day_scaled"] for b in batch], dtype=torch.float
+        ),
     }
     item_batch = {
         "item_id_idx": torch.tensor([b["item_id_idx"] for b in batch]),

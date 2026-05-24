@@ -8,9 +8,7 @@ def compute_log_loss(labels: np.ndarray, predictions: np.ndarray) -> float:
     return float(losses.mean())
 
 
-def compute_gauc(
-    user_ids: np.ndarray, labels: np.ndarray, predictions: np.ndarray
-) -> float:
+def compute_gauc(user_ids: np.ndarray, labels: np.ndarray, predictions: np.ndarray) -> float:
     unique_users = np.unique(user_ids)
     weighted_auc_sum = 0.0
     weight_sum = 0.0

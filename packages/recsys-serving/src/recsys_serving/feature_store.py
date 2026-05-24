@@ -17,12 +17,8 @@ class FeatureStore(Protocol):
 class SqliteFeatureStore:
     def __init__(self, db_path: Path) -> None:
         self._conn = sqlite3.connect(str(db_path))
-        self._conn.execute(
-            "CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, data TEXT)"
-        )
-        self._conn.execute(
-            "CREATE TABLE IF NOT EXISTS items (item_id TEXT PRIMARY KEY, data TEXT)"
-        )
+        self._conn.execute("CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, data TEXT)")
+        self._conn.execute("CREATE TABLE IF NOT EXISTS items (item_id TEXT PRIMARY KEY, data TEXT)")
         self._conn.execute(
             "CREATE TABLE IF NOT EXISTS sessions (user_id TEXT PRIMARY KEY, data TEXT)"
         )
@@ -36,9 +32,7 @@ class SqliteFeatureStore:
         self._conn.commit()
 
     def get_user_features(self, user_id: str) -> RawUserFeatures | None:
-        row = self._conn.execute(
-            "SELECT data FROM users WHERE user_id = ?", (user_id,)
-        ).fetchone()
+        row = self._conn.execute("SELECT data FROM users WHERE user_id = ?", (user_id,)).fetchone()
         if row is None:
             return None
         return RawUserFeatures.model_validate_json(row[0])

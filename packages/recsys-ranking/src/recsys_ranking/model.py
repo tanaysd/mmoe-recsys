@@ -42,7 +42,9 @@ class MMoEDeepFM(nn.Module):
         num_pooled = 2
 
         self.fm_first_order_weights = nn.Parameter(
-            torch.zeros(num_categorical * embedding_dim + num_pooled * embedding_dim + num_numerical)
+            torch.zeros(
+                num_categorical * embedding_dim + num_pooled * embedding_dim + num_numerical
+            )
         )
         self.fm_bias = nn.Parameter(torch.zeros(1))
 

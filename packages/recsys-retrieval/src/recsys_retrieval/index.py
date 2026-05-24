@@ -30,9 +30,7 @@ class FaissIndex:
         faiss.normalize_L2(vec)
         scores, indices = self._index.search(vec, top_k)
         return [
-            (self._ids[idx], float(score))
-            for score, idx in zip(scores[0], indices[0])
-            if idx >= 0
+            (self._ids[idx], float(score)) for score, idx in zip(scores[0], indices[0]) if idx >= 0
         ]
 
     def save(self, path: Path) -> None:

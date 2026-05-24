@@ -11,9 +11,7 @@ class PostprocessConfig:
     business_multipliers: dict[str, float] = field(default_factory=dict)
 
 
-def postprocess(
-    candidates: list[dict], config: PostprocessConfig
-) -> list[dict]:
+def postprocess(candidates: list[dict], config: PostprocessConfig) -> list[dict]:
     candidates = [dict(c) for c in candidates]
 
     for c in candidates:

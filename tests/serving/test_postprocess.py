@@ -13,10 +13,7 @@ def test_deduplication():
 
 
 def test_diversity_cap():
-    candidates = [
-        {"item_id": f"i{i}", "score": 1.0 - i * 0.1, "category": "A"}
-        for i in range(10)
-    ]
+    candidates = [{"item_id": f"i{i}", "score": 1.0 - i * 0.1, "category": "A"} for i in range(10)]
     cfg = PostprocessConfig(max_per_category=3)
     result = postprocess(candidates, cfg)
     assert len(result) == 3
@@ -24,8 +21,7 @@ def test_diversity_cap():
 
 def test_top_n_limit():
     candidates = [
-        {"item_id": f"i{i}", "score": 1.0 - i * 0.01, "category": f"cat_{i}"}
-        for i in range(20)
+        {"item_id": f"i{i}", "score": 1.0 - i * 0.01, "category": f"cat_{i}"} for i in range(20)
     ]
     cfg = PostprocessConfig(top_n=5)
     result = postprocess(candidates, cfg)

@@ -70,9 +70,7 @@ def train_ranking(
         price_buckets=10,
     ).to(device)
 
-    optimizer = AdamW(
-        model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay
-    )
+    optimizer = AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
     ctr_loss_fn = nn.BCEWithLogitsLoss()
     cvr_loss_fn = nn.BCEWithLogitsLoss(reduction="none")
 
@@ -82,9 +80,7 @@ def train_ranking(
     start_epoch = 0
 
     if cfg.resume_from:
-        ckpt = torch.load(
-            cfg.resume_from, weights_only=False, map_location=device
-        )
+        ckpt = torch.load(cfg.resume_from, weights_only=False, map_location=device)
         model.load_state_dict(ckpt["model_state_dict"])
         optimizer.load_state_dict(ckpt["optimizer_state_dict"])
         start_epoch = ckpt["epoch"] + 1
@@ -107,10 +103,7 @@ def train_ranking(
 
                 ctr_loss = ctr_loss_fn(ctr_logits, clicked)
                 cvr_per_sample = cvr_loss_fn(cvr_logits, converted)
-                cvr_loss = (
-                    (cvr_per_sample * clicked).sum()
-                    / clicked.sum().clamp(min=1)
-                )
+                cvr_loss = (cvr_per_sample * clicked).sum() / clicked.sum().clamp(min=1)
 
                 loss = cfg.alpha_ctr * ctr_loss + cfg.alpha_cvr * cvr_loss
 
@@ -121,13 +114,10 @@ def train_ranking(
 
             avg_train = total_loss / max(len(train_loader), 1)
 
-            val_metrics = _eval_ranking(
-                model, val_loader, ctr_loss_fn, cvr_loss_fn, device, cfg
-            )
+            val_metrics = _eval_ranking(model, val_loader, ctr_loss_fn, cvr_loss_fn, device, cfg)
             val_loss = val_metrics["val_loss"]
             logger.info(
-                f"Epoch {epoch + 1}/{cfg.epochs}"
-                f" — Train: {avg_train:.4f}, Val: {val_loss:.4f}"
+                f"Epoch {epoch + 1}/{cfg.epochs} — Train: {avg_train:.4f}, Val: {val_loss:.4f}"
             )
 
             mlflow.log_metrics({"train_loss": avg_train}, step=epoch)
@@ -137,9 +127,7 @@ def train_ranking(
                 best_val_loss = val_loss
                 best_metrics = val_metrics
                 patience_counter = 0
-                torch.save(
-                    model.state_dict(), output_dir / "best_model.pt"
-                )
+                torch.save(model.state_dict(), output_dir / "best_model.pt")
                 checkpoint = {
                     "epoch": epoch,
                     "model_state_dict": model.state_dict(),
@@ -151,15 +139,11 @@ def train_ranking(
             else:
                 patience_counter += 1
                 if patience_counter >= cfg.patience:
-                    logger.info(
-                        f"Early stopping at epoch {epoch + 1}"
-                    )
+                    logger.info(f"Early stopping at epoch {epoch + 1}")
                     break
 
         best_path = output_dir / "best_model.pt"
-        model.load_state_dict(
-            torch.load(best_path, weights_only=True, map_location=device)
-        )
+        model.load_state_dict(torch.load(best_path, weights_only=True, map_location=device))
         _export_onnx(model, output_dir, device)
         mlflow.log_artifact(str(output_dir / "mmoe_deepfm.onnx"))
 
@@ -192,10 +176,7 @@ def _eval_ranking(
 
             ctr_loss = ctr_loss_fn(ctr_logits, clicked)
             cvr_per_sample = cvr_loss_fn(cvr_logits, converted)
-            cvr_loss = (
-                (cvr_per_sample * clicked).sum()
-                / clicked.sum().clamp(min=1)
-            )
+            cvr_loss = (cvr_per_sample * clicked).sum() / clicked.sum().clamp(min=1)
 
             loss = cfg.alpha_ctr * ctr_loss + cfg.alpha_cvr * cvr_loss
             total += loss.item()
@@ -221,12 +202,8 @@ def _eval_ranking(
 
     click_mask = clicked_np == 1
     if click_mask.sum() > 0:
-        cvr_auc = compute_auc(
-            converted_np[click_mask], cvr_probs[click_mask]
-        )
-        cvr_log_loss = compute_log_loss(
-            converted_np[click_mask], cvr_probs[click_mask]
-        )
+        cvr_auc = compute_auc(converted_np[click_mask], cvr_probs[click_mask])
+        cvr_log_loss = compute_log_loss(converted_np[click_mask], cvr_probs[click_mask])
     else:
         cvr_auc = 0.0
         cvr_log_loss = 0.0
@@ -268,10 +245,19 @@ def _export_onnx_inner(model: MMoEDeepFM, output_dir: Path, device: torch.device
             self.mmoe = mmoe
 
         def forward(
-            self, user_id_idx, item_id_idx, category_idx, device_type_idx, price_bucket,
-            user_age_scaled, hour_of_day_scaled, ctr_scaled,
-            historic_category_indices, historic_category_mask,
-            session_click_indices, session_click_mask,
+            self,
+            user_id_idx,
+            item_id_idx,
+            category_idx,
+            device_type_idx,
+            price_bucket,
+            user_age_scaled,
+            hour_of_day_scaled,
+            ctr_scaled,
+            historic_category_indices,
+            historic_category_mask,
+            session_click_indices,
+            session_click_mask,
         ):
             batch = {
                 "user_id_idx": user_id_idx,

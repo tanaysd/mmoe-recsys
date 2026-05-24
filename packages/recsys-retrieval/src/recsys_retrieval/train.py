@@ -81,39 +81,28 @@ def train_retrieval(
         ),
     ).to(device)
 
-    optimizer = AdamW(
-        model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay
-    )
+    optimizer = AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
     total_steps = len(train_loader) * cfg.epochs
     warmup = LinearLR(
         optimizer,
         start_factor=0.01,
         total_iters=min(cfg.warmup_steps, total_steps),
     )
-    cosine = CosineAnnealingLR(
-        optimizer, T_max=max(total_steps - cfg.warmup_steps, 1)
-    )
-    scheduler = SequentialLR(
-        optimizer, [warmup, cosine], milestones=[cfg.warmup_steps]
-    )
+    cosine = CosineAnnealingLR(optimizer, T_max=max(total_steps - cfg.warmup_steps, 1))
+    scheduler = SequentialLR(optimizer, [warmup, cosine], milestones=[cfg.warmup_steps])
 
     start_epoch = 0
     best_recall = 0.0
     best_metrics: dict[str, float] = {}
 
     if cfg.resume_from:
-        ckpt = torch.load(
-            cfg.resume_from, weights_only=False, map_location=device
-        )
+        ckpt = torch.load(cfg.resume_from, weights_only=False, map_location=device)
         model.load_state_dict(ckpt["model_state_dict"])
         optimizer.load_state_dict(ckpt["optimizer_state_dict"])
         scheduler.load_state_dict(ckpt["scheduler_state_dict"])
         start_epoch = ckpt["epoch"] + 1
         best_recall = ckpt["best_recall"]
-        logger.info(
-            f"Resumed from checkpoint epoch {ckpt['epoch']}, "
-            f"best_recall={best_recall:.4f}"
-        )
+        logger.info(f"Resumed from checkpoint epoch {ckpt['epoch']}, best_recall={best_recall:.4f}")
 
     with mlflow.start_run(run_name="retrieval"):
         mlflow.log_params(dataclasses.asdict(cfg))
@@ -122,12 +111,8 @@ def train_retrieval(
             model.train()
             total_loss = 0.0
             for user_batch, item_batch, log_q in train_loader:
-                user_batch = {
-                    k: v.to(device) for k, v in user_batch.items()
-                }
-                item_batch = {
-                    k: v.to(device) for k, v in item_batch.items()
-                }
+                user_batch = {k: v.to(device) for k, v in user_batch.items()}
+                item_batch = {k: v.to(device) for k, v in item_batch.items()}
                 log_q = log_q.to(device)
 
                 u, v = model(user_batch, item_batch)
@@ -140,28 +125,18 @@ def train_retrieval(
                 total_loss += loss.item()
 
             avg_loss = total_loss / max(len(train_loader), 1)
-            logger.info(
-                f"Epoch {epoch + 1}/{cfg.epochs} — "
-                f"Loss: {avg_loss:.4f}"
-            )
+            logger.info(f"Epoch {epoch + 1}/{cfg.epochs} — Loss: {avg_loss:.4f}")
             mlflow.log_metrics({"train_loss": avg_loss}, step=epoch)
 
-            metrics = _eval_retrieval(
-                model, val_loader, device, cfg.eval_top_k
-            )
+            metrics = _eval_retrieval(model, val_loader, device, cfg.eval_top_k)
             mlflow.log_metrics(metrics, step=epoch)
             recall = metrics[f"recall@{cfg.eval_top_k}"]
-            logger.info(
-                f"Epoch {epoch + 1}/{cfg.epochs} — "
-                f"Recall@{cfg.eval_top_k}: {recall:.4f}"
-            )
+            logger.info(f"Epoch {epoch + 1}/{cfg.epochs} — Recall@{cfg.eval_top_k}: {recall:.4f}")
 
             if recall > best_recall:
                 best_recall = recall
                 best_metrics = metrics
-                torch.save(
-                    model.state_dict(), output_dir / "best_model.pt"
-                )
+                torch.save(model.state_dict(), output_dir / "best_model.pt")
                 checkpoint = {
                     "epoch": epoch,
                     "model_state_dict": model.state_dict(),
@@ -172,9 +147,7 @@ def train_retrieval(
                 torch.save(checkpoint, output_dir / "checkpoint.pt")
 
         best_path = output_dir / "best_model.pt"
-        model.load_state_dict(
-            torch.load(best_path, weights_only=True, map_location=device)
-        )
+        model.load_state_dict(torch.load(best_path, weights_only=True, map_location=device))
         _export_onnx(model, output_dir, device)
 
         mlflow.log_artifact(str(output_dir / "user_tower.onnx"))
@@ -194,12 +167,8 @@ def _eval_retrieval(
     all_item_vecs = []
     with torch.no_grad():
         for user_batch, item_batch, _ in val_loader:
-            user_batch = {
-                k: v.to(device) for k, v in user_batch.items()
-            }
-            item_batch = {
-                k: v.to(device) for k, v in item_batch.items()
-            }
+            user_batch = {k: v.to(device) for k, v in user_batch.items()}
+            item_batch = {k: v.to(device) for k, v in item_batch.items()}
             u, v = model(user_batch, item_batch)
             all_user_vecs.append(u.cpu())
             all_item_vecs.append(v.cpu())
@@ -217,9 +186,7 @@ def _eval_retrieval(
     n = len(user_vecs)
 
     for i in range(n):
-        results = index.query(
-            user_vecs[i].astype(np.float32), top_k=top_k
-        )
+        results = index.query(user_vecs[i].astype(np.float32), top_k=top_k)
         ranked_list = [int(r[0]) for r in results]
         total_recall += hit_rate_at_k(i, ranked_list)
         total_mrr += mrr_at_k(i, ranked_list)
@@ -262,9 +229,17 @@ def _export_onnx_inner(model: TwoTowerModel, output_dir: Path, device: torch.dev
             super().__init__()
             self.tower = tower
 
-        def forward(self, user_id_idx, user_age_scaled, historic_category_indices,
-                    historic_category_mask, session_click_indices, session_click_mask,
-                    device_type_idx, hour_of_day_scaled):
+        def forward(
+            self,
+            user_id_idx,
+            user_age_scaled,
+            historic_category_indices,
+            historic_category_mask,
+            session_click_indices,
+            session_click_mask,
+            device_type_idx,
+            hour_of_day_scaled,
+        ):
             batch = {
                 "user_id_idx": user_id_idx,
                 "user_age_scaled": user_age_scaled,

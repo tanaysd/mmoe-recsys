@@ -1,4 +1,3 @@
-
 import numpy as np
 import pytest
 import torch
@@ -62,7 +61,7 @@ def test_retrieval_train_one_epoch(compiled_artifacts):
         losses.append(loss.item())
 
     assert len(losses) > 0
-    assert all(l > 0 for l in losses)
+    assert all(val > 0 for val in losses)
 
 
 def test_faiss_index_from_model(compiled_artifacts):
@@ -138,7 +137,7 @@ def test_ranking_train_one_epoch(compiled_artifacts):
         losses.append(loss.item())
 
     assert len(losses) > 0
-    assert all(l > 0 for l in losses)
+    assert all(val > 0 for val in losses)
 
 
 def test_full_pipeline_produces_ranked_results(compiled_artifacts):

@@ -12,22 +12,33 @@ def test_model_config_defaults():
     assert cfg.price_buckets == 10
     assert cfg.num_categories == 20
 
+
 def test_raw_user_features():
-    user = RawUserFeatures(user_id="u123", user_age=25.0, user_historic_categories=["electronics", "books"], session_last_3_clicks=["item_1", "item_2"])
+    user = RawUserFeatures(
+        user_id="u123",
+        user_age=25.0,
+        user_historic_categories=["electronics", "books"],
+        session_last_3_clicks=["item_1", "item_2"],
+    )
     assert user.user_id == "u123"
     assert user.user_age == 25.0
     assert len(user.user_historic_categories) == 2
     assert len(user.session_last_3_clicks) == 2
+
 
 def test_raw_user_features_defaults():
     user = RawUserFeatures(user_id="u1", user_age=30.0)
     assert user.user_historic_categories == []
     assert user.session_last_3_clicks == []
 
+
 def test_raw_item_features():
-    item = RawItemFeatures(item_id="i456", item_category="electronics", item_historical_ctr=0.05, item_price=29.99)
+    item = RawItemFeatures(
+        item_id="i456", item_category="electronics", item_historical_ctr=0.05, item_price=29.99
+    )
     assert item.item_id == "i456"
     assert item.item_category == "electronics"
+
 
 def test_context_features():
     ctx = ContextFeatures(device_type="mobile", hour_of_day=14)

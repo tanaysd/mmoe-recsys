@@ -5,7 +5,8 @@ from recsys_serving.feature_store import SqliteFeatureStore
 def test_store_and_retrieve_user(tmp_path):
     store = SqliteFeatureStore(tmp_path / "features.db")
     user = RawUserFeatures(
-        user_id="u1", user_age=25.0,
+        user_id="u1",
+        user_age=25.0,
         user_historic_categories=["electronics", "books"],
         session_last_3_clicks=["i1", "i2"],
     )
@@ -25,8 +26,12 @@ def test_missing_user_returns_none(tmp_path):
 def test_store_and_retrieve_items(tmp_path):
     store = SqliteFeatureStore(tmp_path / "features.db")
     items = [
-        RawItemFeatures(item_id="i1", item_category="electronics", item_historical_ctr=0.05, item_price=29.99),
-        RawItemFeatures(item_id="i2", item_category="books", item_historical_ctr=0.03, item_price=14.99),
+        RawItemFeatures(
+            item_id="i1", item_category="electronics", item_historical_ctr=0.05, item_price=29.99
+        ),
+        RawItemFeatures(
+            item_id="i2", item_category="books", item_historical_ctr=0.03, item_price=14.99
+        ),
     ]
     for item in items:
         store.put_item_features(item.item_id, item)
