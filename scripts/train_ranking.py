@@ -16,24 +16,34 @@ def main():
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--lr", type=float, default=None)
+    parser.add_argument(
+        "--resume-from",
+        type=Path,
+        default=None,
+        help="Resume training from a saved checkpoint.pt (model + optimizer + epoch + counters).",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Override the random seed used for torch / numpy / random.",
+    )
     args = parser.parse_args()
 
+    cli_overrides = {
+        "epochs": args.epochs,
+        "batch_size": args.batch_size,
+        "lr": args.lr,
+        "resume_from": args.resume_from,
+        "seed": args.seed,
+    }
+    overrides = {k: v for k, v in cli_overrides.items() if v is not None}
     if args.config:
-        cli_overrides = {
-            "epochs": args.epochs,
-            "batch_size": args.batch_size,
-            "lr": args.lr,
-        }
-        overrides = {k: v for k, v in cli_overrides.items() if v is not None}
         cfg_dict = load_config(args.config, overrides)
-        fields = TrainConfig.__dataclass_fields__
-        cfg = TrainConfig(**{k: v for k, v in cfg_dict.items() if k in fields})
     else:
-        cfg = TrainConfig(
-            **({"epochs": args.epochs} if args.epochs else {}),
-            **({"batch_size": args.batch_size} if args.batch_size else {}),
-            **({"lr": args.lr} if args.lr else {}),
-        )
+        cfg_dict = overrides
+    fields = TrainConfig.__dataclass_fields__
+    cfg = TrainConfig(**{k: v for k, v in cfg_dict.items() if k in fields})
 
     metrics = train_ranking(args.artifacts_dir, args.output_dir, cfg)
     logging.info(f"Training complete. Metrics: {metrics}")

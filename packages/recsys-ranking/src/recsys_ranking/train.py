@@ -13,6 +13,7 @@ import torch.nn as nn
 from torch.optim import AdamW
 from torch.utils.data import DataLoader
 
+from recsys_common.seed import set_seed
 from recsys_ranking.dataset import RankingDataset, ranking_collate_fn
 from recsys_ranking.metrics import compute_auc, compute_log_loss
 from recsys_ranking.model import MMoEDeepFM
@@ -32,6 +33,7 @@ class TrainConfig:
     use_dcn: bool = False
     num_cross_layers: int = 2
     dcn_rank: int = 0
+    seed: int = 42
     mlflow_tracking_uri: str | None = None
     resume_from: Path | None = None
 
@@ -43,6 +45,7 @@ def train_ranking(
 ) -> dict[str, float]:
     cfg = config or TrainConfig()
     output_dir.mkdir(parents=True, exist_ok=True)
+    set_seed(cfg.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     if cfg.mlflow_tracking_uri:

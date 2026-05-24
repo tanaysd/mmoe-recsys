@@ -14,6 +14,7 @@ from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR, LinearLR, SequentialLR
 from torch.utils.data import DataLoader
 
+from recsys_common.seed import set_seed
 from recsys_retrieval.dataset import RetrievalDataset, retrieval_collate_fn
 from recsys_retrieval.index import FaissIndex
 from recsys_retrieval.loss import info_nce_loss_with_logq
@@ -31,6 +32,7 @@ class TrainConfig:
     weight_decay: float = 1e-5
     warmup_steps: int = 1000
     eval_top_k: int = 100
+    seed: int = 42
     mlflow_tracking_uri: str | None = None
     resume_from: Path | None = None
 
@@ -42,6 +44,7 @@ def train_retrieval(
 ) -> dict[str, float]:
     cfg = config or TrainConfig()
     output_dir.mkdir(parents=True, exist_ok=True)
+    set_seed(cfg.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     if cfg.mlflow_tracking_uri:
