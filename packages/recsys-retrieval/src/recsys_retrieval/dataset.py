@@ -31,7 +31,13 @@ class RetrievalDataset(Dataset):
 
         pop_path = artifacts_dir / "popularity.json"
         pop = json.loads(pop_path.read_text())
-        self._item_log_q: dict[str, float] = {k: np.log(max(v, 1)) for k, v in pop.items()}
+        # popularity.json stores probabilities (count / total) in [0, 1].
+        # We clamp at a tiny epsilon — not 1.0 — so log(prob) flows through
+        # unchanged and unknown items get the same floor treatment.
+        self._log_q_floor: float = float(np.log(1e-12))
+        self._item_log_q: dict[str, float] = {
+            k: float(np.log(max(v, 1e-12))) for k, v in pop.items()
+        }
 
         clicked = interactions.column("clicked").to_pylist()
         self._positive_indices = [i for i, c in enumerate(clicked) if c == 1]
@@ -73,7 +79,7 @@ class RetrievalDataset(Dataset):
             pu.session_click_indices, self._config.max_session_clicks
         )
 
-        log_q = self._item_log_q.get(iid, np.log(1e-10))
+        log_q = self._item_log_q.get(iid, self._log_q_floor)
 
         return {
             "user_id_idx": pu.user_id_idx,

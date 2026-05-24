@@ -225,3 +225,6 @@ artifacts/
 *.faiss
 *.pt
 mlruns/
+mlflow.db
+*.sqlite
+*.db
