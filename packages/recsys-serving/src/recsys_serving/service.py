@@ -13,13 +13,17 @@ from recsys_serving.pipeline import RecommendationPipeline
 logger = logging.getLogger(__name__)
 
 
+MAX_TOP_N = 100
+MAX_RETRIEVAL_K = 1000
+
+
 class RecommendationServicer(recsys_pb2_grpc.RecommendationServiceServicer):
     def __init__(self, pipeline: RecommendationPipeline) -> None:
         self._pipeline = pipeline
 
     def Recommend(self, request, context):
-        top_n = request.top_n if request.top_n > 0 else 10
-        retrieval_k = request.retrieval_k if request.retrieval_k > 0 else 200
+        top_n = min(request.top_n if request.top_n > 0 else 10, MAX_TOP_N)
+        retrieval_k = min(request.retrieval_k if request.retrieval_k > 0 else 200, MAX_RETRIEVAL_K)
 
         results = self._pipeline.recommend(
             user_id=request.user_id,
