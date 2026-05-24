@@ -22,9 +22,7 @@ def small_artifacts(tmp_path_factory):
     raw_dir = base / "raw"
     compiled_dir = base / "compiled"
     generate_synthetic_data(
-        SyntheticConfig(
-            num_users=40, num_items=80, num_interactions=400, num_categories=6, seed=7
-        ),
+        SyntheticConfig(num_users=40, num_items=80, num_interactions=400, num_categories=6, seed=7),
         raw_dir,
     )
     compile_dataset(raw_dir, compiled_dir)

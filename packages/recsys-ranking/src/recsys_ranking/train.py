@@ -10,10 +10,10 @@ import mlflow
 import numpy as np
 import torch
 import torch.nn as nn
+from recsys_common.seed import set_seed
 from torch.optim import AdamW
 from torch.utils.data import DataLoader
 
-from recsys_common.seed import set_seed
 from recsys_ranking.dataset import RankingDataset, ranking_collate_fn
 from recsys_ranking.metrics import compute_auc, compute_log_loss
 from recsys_ranking.model import MMoEDeepFM

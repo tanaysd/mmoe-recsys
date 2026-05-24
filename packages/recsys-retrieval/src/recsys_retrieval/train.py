@@ -10,11 +10,11 @@ import mlflow
 import numpy as np
 import torch
 import torch.nn as nn
+from recsys_common.seed import set_seed
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR, LinearLR, SequentialLR
 from torch.utils.data import DataLoader
 
-from recsys_common.seed import set_seed
 from recsys_retrieval.dataset import RetrievalDataset, retrieval_collate_fn
 from recsys_retrieval.index import FaissIndex
 from recsys_retrieval.loss import info_nce_loss_with_logq
