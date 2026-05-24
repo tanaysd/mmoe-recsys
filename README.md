@@ -1,6 +1,12 @@
 # Two-Stage Recommender System
 
 [![CI](https://github.com/tanaysd/mmoe-recsys/actions/workflows/ci.yml/badge.svg)](https://github.com/tanaysd/mmoe-recsys/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.2%2B-ee4c2c.svg)](https://pytorch.org/)
+[![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-1.17%2B-005CED.svg)](https://onnxruntime.ai/)
 
 A production-grade two-stage recommendation system with retrieval and ranking, built as a Python monorepo with uv workspaces.
 
