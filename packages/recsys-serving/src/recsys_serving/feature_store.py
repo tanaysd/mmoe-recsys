@@ -65,4 +65,4 @@ class SqliteFeatureStore:
         ).fetchone()
         if row is None:
             return []
-        return json.loads(row[0])
+        return list(json.loads(row[0]))

@@ -66,3 +66,43 @@ exclude_lines = [
     "if TYPE_CHECKING:",
     "\\.\\.\\.",
 ]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+mypy_path = [
+    "packages/recsys-common/src",
+    "packages/recsys-data/src",
+    "packages/recsys-retrieval/src",
+    "packages/recsys-ranking/src",
+    "packages/recsys-serving/src",
+]
+
+[[tool.mypy.overrides]]
+module = [
+    "faiss",
+    "faiss.*",
+    "onnx",
+    "onnx.*",
+    "onnxruntime",
+    "onnxruntime.*",
+    "mlflow",
+    "mlflow.*",
+    "grpc",
+    "grpc.*",
+    "google.protobuf",
+    "google.protobuf.*",
+    "pyarrow",
+    "pyarrow.*",
+    "yaml",
+    "yaml.*",
+]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = [
+    "recsys_serving.recsys_pb2",
+    "recsys_serving.recsys_pb2_grpc",
+]
+ignore_errors = true
