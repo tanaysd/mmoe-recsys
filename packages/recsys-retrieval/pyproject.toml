@@ -1,7 +1,10 @@
 [project]
 name = "recsys-retrieval"
 version = "0.1.0"
+description = "Two-Tower retrieval model with Faiss indexing"
 requires-python = ">=3.11"
+authors = [{name = "Tanay Sood"}]
+license = {text = "MIT"}
 dependencies = [
     "recsys-common",
     "torch>=2.2",

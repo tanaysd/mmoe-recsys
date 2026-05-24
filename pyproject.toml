@@ -1,7 +1,15 @@
 [project]
 name = "tanay-recsys-v1"
 version = "0.1.0"
+description = "A production-grade two-stage recommendation system with retrieval and ranking"
 requires-python = ">=3.11"
+authors = [{name = "Tanay Sood"}]
+license = {text = "MIT"}
+readme = "README.md"
+
+[project.urls]
+Homepage = "https://github.com/tanaysd/tanay-recsys-v1"
+Repository = "https://github.com/tanaysd/tanay-recsys-v1"
 
 [tool.uv.workspace]
 members = [
