@@ -9,7 +9,7 @@ Monorepo with 5 uv workspace packages under `packages/`:
 - **recsys-common** — Pydantic schemas, stateless transforms, VocabStore, FeatureProcessor. No ML dependencies. Every other package depends on this.
 - **recsys-data** — Synthetic data generation and dataset compilation (freezes vocab/stats/popularity into artifacts).
 - **recsys-retrieval** — UserTower + ItemTower (PyTorch), InfoNCE+LogQ loss, FaissIndex, training loop with ONNX export.
-- **recsys-ranking** — MMoE-DeepFM (PyTorch) with CTR+CVR heads, multi-task training with gradient masking, ONNX export.
+- **recsys-ranking** — MMoE-DeepFM (PyTorch) with CTR+CVR heads, optional DCN cross-layers in experts, multi-task training with gradient masking, ONNX export.
 - **recsys-serving** — gRPC service, RecommendationPipeline (ONNX Runtime), SqliteFeatureStore, post-processing.
 
 ## Build & Test

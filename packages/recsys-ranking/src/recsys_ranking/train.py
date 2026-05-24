@@ -28,6 +28,9 @@ class TrainConfig:
     patience: int = 5
     alpha_ctr: float = 1.0
     alpha_cvr: float = 1.0
+    use_dcn: bool = False
+    num_cross_layers: int = 2
+    dcn_rank: int = 0
     mlflow_tracking_uri: str | None = None
     resume_from: Path | None = None
 
@@ -68,6 +71,9 @@ def train_ranking(
         device_type_vocab_size=processor.device_type_vocab_size,
         embedding_dim=64,
         price_buckets=10,
+        use_dcn=cfg.use_dcn,
+        num_cross_layers=cfg.num_cross_layers,
+        dcn_rank=cfg.dcn_rank,
     ).to(device)
 
     optimizer = AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)

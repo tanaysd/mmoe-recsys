@@ -5,6 +5,54 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 
+class CrossLayer(nn.Module):
+    """DCN cross-layer: x_{l+1} = x_0 * (W * x_l + b) + x_l"""
+
+    def __init__(self, in_features: int, rank: int = 0) -> None:
+        super().__init__()
+        self.rank = rank
+        if rank == 0:
+            self.linear = nn.Linear(in_features, in_features)
+        else:
+            self.U = nn.Linear(in_features, rank, bias=False)
+            self.V = nn.Linear(rank, in_features)
+
+    def forward(self, x0: torch.Tensor, xl: torch.Tensor) -> torch.Tensor:
+        if self.rank == 0:
+            return x0 * self.linear(xl) + xl
+        return x0 * self.V(self.U(xl)) + xl
+
+
+class DCNExpert(nn.Module):
+    def __init__(
+        self,
+        in_features: int,
+        num_cross_layers: int,
+        deep_dims: list[int],
+        dropout: float,
+        rank: int = 0,
+    ) -> None:
+        super().__init__()
+        self.cross_layers = nn.ModuleList(
+            [CrossLayer(in_features, rank) for _ in range(num_cross_layers)]
+        )
+        layers: list[nn.Module] = []
+        prev = in_features
+        for dim in deep_dims:
+            layers.append(nn.Linear(prev, dim))
+            layers.append(nn.ELU())
+            layers.append(nn.Dropout(dropout))
+            prev = dim
+        self.deep = nn.Sequential(*layers)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x0 = x
+        xl = x
+        for cross in self.cross_layers:
+            xl = cross(x0, xl)
+        return self.deep(xl)
+
+
 class MMoEDeepFM(nn.Module):
     def __init__(
         self,
@@ -20,6 +68,9 @@ class MMoEDeepFM(nn.Module):
         expert_dropout: float = 0.1,
         max_historic_categories: int = 5,
         max_session_clicks: int = 3,
+        use_dcn: bool = False,
+        num_cross_layers: int = 2,
+        dcn_rank: int = 0,
     ) -> None:
         super().__init__()
         if expert_dims is None:
@@ -52,14 +103,19 @@ class MMoEDeepFM(nn.Module):
 
         self.experts = nn.ModuleList()
         for _ in range(num_experts):
-            layers: list[nn.Module] = []
-            prev = concat_dim
-            for dim in expert_dims:
-                layers.append(nn.Linear(prev, dim))
-                layers.append(nn.ELU())
-                layers.append(nn.Dropout(expert_dropout))
-                prev = dim
-            self.experts.append(nn.Sequential(*layers))
+            if use_dcn:
+                self.experts.append(
+                    DCNExpert(concat_dim, num_cross_layers, expert_dims, expert_dropout, dcn_rank)
+                )
+            else:
+                layers: list[nn.Module] = []
+                prev = concat_dim
+                for dim in expert_dims:
+                    layers.append(nn.Linear(prev, dim))
+                    layers.append(nn.ELU())
+                    layers.append(nn.Dropout(expert_dropout))
+                    prev = dim
+                self.experts.append(nn.Sequential(*layers))
 
         expert_out_dim = expert_dims[-1]
 
