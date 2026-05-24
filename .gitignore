@@ -225,3 +225,7 @@ artifacts/
 *.faiss
 *.pt
 mlruns/
+
+# Blog drafts (published externally)
+docs/blog/*
+!docs/blog/.gitkeep
