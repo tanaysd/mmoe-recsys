@@ -1,7 +1,10 @@
 [project]
 name = "recsys-data"
 version = "0.1.0"
+description = "Synthetic data generation and dataset compilation"
 requires-python = ">=3.11"
+authors = [{name = "Tanay Sood"}]
+license = {text = "MIT"}
 dependencies = [
     "recsys-common",
     "pyarrow>=15.0",

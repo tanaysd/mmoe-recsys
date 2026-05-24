@@ -1,7 +1,6 @@
 """Verify that FeatureProcessor produces identical outputs when called from
 compile.py (offline) and pipeline.py (online) code paths."""
 
-
 import pytest
 from recsys_common.processor import FeatureProcessor
 from recsys_common.schemas import ContextFeatures, RawItemFeatures, RawUserFeatures
@@ -23,7 +22,7 @@ def artifacts_dir(tmp_path_factory):
 
 
 def test_same_processor_same_output(artifacts_dir):
-    """Two independent FeatureProcessor instances from the same artifacts produce identical results."""
+    """Two independent FeatureProcessor instances produce identical results."""
     p1 = FeatureProcessor(artifacts_dir)
     p2 = FeatureProcessor(artifacts_dir)
 

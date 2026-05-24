@@ -76,30 +76,36 @@ def generate_synthetic_data(cfg: SyntheticConfig, output_dir: Path) -> None:
     session_clicks = [user_click_history[uid][-3:] for uid in user_ids]
 
     # Write users
-    users_table = pa.table({
-        "user_id": user_ids,
-        "user_age": user_ages,
-        "user_historic_categories": user_hist_cats,
-        "session_last_3_clicks": session_clicks,
-    })
+    users_table = pa.table(
+        {
+            "user_id": user_ids,
+            "user_age": user_ages,
+            "user_historic_categories": user_hist_cats,
+            "session_last_3_clicks": session_clicks,
+        }
+    )
     pq.write_table(users_table, output_dir / "users.parquet")
 
     # Write items
-    items_table = pa.table({
-        "item_id": item_ids,
-        "item_category": item_categories,
-        "item_historical_ctr": item_ctrs,
-        "item_price": item_prices,
-    })
+    items_table = pa.table(
+        {
+            "item_id": item_ids,
+            "item_category": item_categories,
+            "item_historical_ctr": item_ctrs,
+            "item_price": item_prices,
+        }
+    )
     pq.write_table(items_table, output_dir / "items.parquet")
 
     # Write interactions
-    interactions_table = pa.table({
-        "user_id": interaction_user_ids,
-        "item_id": interaction_item_ids,
-        "clicked": clicked_list,
-        "converted": converted_list,
-        "device_type": device_types,
-        "hour_of_day": hours,
-    })
+    interactions_table = pa.table(
+        {
+            "user_id": interaction_user_ids,
+            "item_id": interaction_item_ids,
+            "clicked": clicked_list,
+            "converted": converted_list,
+            "device_type": device_types,
+            "hour_of_day": hours,
+        }
+    )
     pq.write_table(interactions_table, output_dir / "interactions.parquet")

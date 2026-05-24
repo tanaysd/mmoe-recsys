@@ -58,8 +58,12 @@ class RankingDataset(Dataset):
         pu = self._processor.process_user(user, ctx)
         pi = self._processor.process_item(item)
 
-        cat_indices, cat_mask = pad_and_mask(pu.historic_category_indices, self._config.max_historic_categories)
-        click_indices, click_mask = pad_and_mask(pu.session_click_indices, self._config.max_session_clicks)
+        cat_indices, cat_mask = pad_and_mask(
+            pu.historic_category_indices, self._config.max_historic_categories
+        )
+        click_indices, click_mask = pad_and_mask(
+            pu.session_click_indices, self._config.max_session_clicks
+        )
 
         return {
             "user_id_idx": pu.user_id_idx,
@@ -87,7 +91,9 @@ def ranking_collate_fn(batch: list[dict]) -> dict[str, torch.Tensor]:
         "device_type_idx": torch.tensor([b["device_type_idx"] for b in batch]),
         "price_bucket": torch.tensor([b["price_bucket"] for b in batch]),
         "user_age_scaled": torch.tensor([b["user_age_scaled"] for b in batch], dtype=torch.float),
-        "hour_of_day_scaled": torch.tensor([b["hour_of_day_scaled"] for b in batch], dtype=torch.float),
+        "hour_of_day_scaled": torch.tensor(
+            [b["hour_of_day_scaled"] for b in batch], dtype=torch.float
+        ),
         "ctr_scaled": torch.tensor([b["ctr_scaled"] for b in batch], dtype=torch.float),
         "historic_category_indices": torch.tensor([b["historic_category_indices"] for b in batch]),
         "historic_category_mask": torch.tensor([b["historic_category_mask"] for b in batch]),

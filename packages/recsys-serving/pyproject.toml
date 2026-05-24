@@ -1,7 +1,10 @@
 [project]
 name = "recsys-serving"
 version = "0.1.0"
+description = "gRPC serving layer with ONNX Runtime inference"
 requires-python = ">=3.11"
+authors = [{name = "Tanay Sood"}]
+license = {text = "MIT"}
 dependencies = [
     "recsys-common",
     "recsys-retrieval",

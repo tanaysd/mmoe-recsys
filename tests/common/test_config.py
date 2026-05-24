@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from recsys_common.config import load_config
 
 
