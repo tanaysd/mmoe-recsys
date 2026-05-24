@@ -4,11 +4,12 @@ from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
-
 from recsys_common.config import ModelConfig
 from recsys_common.processor import FeatureProcessor
 from recsys_common.schemas import ContextFeatures, RawUserFeatures
+from recsys_common.transforms import pad_and_mask
 from recsys_retrieval.index import FaissIndex
+
 from recsys_serving.feature_store import FeatureStore
 from recsys_serving.postprocess import PostprocessConfig, postprocess
 
@@ -47,7 +48,9 @@ class RecommendationPipeline:
             user_id=raw_user.user_id,
             user_age=raw_user.user_age,
             user_historic_categories=raw_user.user_historic_categories,
-            session_last_3_clicks=session_clicks[-3:] if session_clicks else raw_user.session_last_3_clicks,
+            session_last_3_clicks=(
+                session_clicks[-3:] if session_clicks else raw_user.session_last_3_clicks
+            ),
         )
 
         ctx = ContextFeatures(device_type=device_type, hour_of_day=hour_of_day)
@@ -55,11 +58,8 @@ class RecommendationPipeline:
 
         max_cats = self._config.max_historic_categories
         max_clicks = self._config.max_session_clicks
-
-        cat_indices = (pu.historic_category_indices + [0] * max_cats)[:max_cats]
-        cat_mask = [1] * min(len(pu.historic_category_indices), max_cats) + [0] * max(0, max_cats - len(pu.historic_category_indices))
-        click_indices = (pu.session_click_indices + [0] * max_clicks)[:max_clicks]
-        click_mask = [1] * min(len(pu.session_click_indices), max_clicks) + [0] * max(0, max_clicks - len(pu.session_click_indices))
+        cat_indices, cat_mask = pad_and_mask(pu.historic_category_indices, max_cats)
+        click_indices, click_mask = pad_and_mask(pu.session_click_indices, max_clicks)
 
         user_inputs = {
             "user_id_idx": np.array([pu.user_id_idx], dtype=np.int64),

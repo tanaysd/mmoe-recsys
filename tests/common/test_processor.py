@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from recsys_common.processor import FeatureProcessor, ProcessedUserFeatures, ProcessedItemFeatures
-from recsys_common.schemas import RawUserFeatures, RawItemFeatures, ContextFeatures
+from recsys_common.processor import FeatureProcessor
+from recsys_common.schemas import ContextFeatures, RawItemFeatures, RawUserFeatures
 from recsys_common.vocab import VocabStore
 
 

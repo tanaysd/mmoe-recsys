@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [0.1.1] - 2026-05-23
+
+### Fixed
+- `torch.load` missing `map_location=device` in retrieval and ranking training — caused failures when loading GPU-trained models on CPU
+- ONNX export functions now run under `torch.no_grad()` — prevents unnecessary computation graph allocation
+- `np.log(0)` in popularity loading — zero-count items now treated as frequency 1 instead of producing `-inf`
+- `postprocess()` no longer mutates the caller's candidate dicts in-place
+- Removed unused `compute_log_loss` import from ranking training
+
+### Changed
+- Extracted `pad_and_mask()` helper into `recsys_common.transforms` — replaces duplicated padding/masking logic in retrieval dataset, ranking dataset, and serving pipeline
+- Extracted `load_user_map()` and `load_item_map()` into `recsys_common.data_utils` — replaces duplicated parquet loading in both dataset classes
+- Removed verbose docstrings from `recsys_common.transforms` (function signatures are self-documenting)
+- CLAUDE.md: fixed references to nonexistent stub implementations, now points to Protocol definitions
+- README/CLAUDE.md: removed hardcoded test counts
+
+## [0.1.0] - 2026-05-22
+
+### Added
+- **recsys-common**: Pydantic feature schemas, stateless transforms (log_compress, z_score, quantile_bucket), VocabStore, FeatureProcessor with zero online/offline skew guarantee
+- **recsys-data**: Synthetic data generation (configurable users, items, interactions, categories) and dataset compilation with frozen vocab/stats/popularity artifacts
+- **recsys-retrieval**: Two-Tower model (UserTower + ItemTower), InfoNCE loss with LogQ popularity correction, FaissIndex for MIPS, training loop with cosine warmup schedule and ONNX export
+- **recsys-ranking**: MMoE-DeepFM with 3 shared expert MLPs, per-task softmax gates, parallel FM component, dual CTR+CVR heads, gradient masking for CVR loss, ONNX export
+- **recsys-serving**: gRPC service, RecommendationPipeline with ONNX Runtime inference, SqliteFeatureStore, Expected Value scoring (CTR x CVR x price), post-processing (dedup, diversity cap, business multipliers)
+- CLI scripts: generate_data, train_retrieval, train_ranking, build_index, serve
+- Integration tests: end-to-end pipeline validation, online/offline skew detection
+- README with Mermaid architecture diagrams
+- CLAUDE.md with project conventions and workflows

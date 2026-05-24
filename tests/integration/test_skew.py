@@ -1,11 +1,10 @@
 """Verify that FeatureProcessor produces identical outputs when called from
 compile.py (offline) and pipeline.py (online) code paths."""
 
-import pytest
-from pathlib import Path
 
+import pytest
 from recsys_common.processor import FeatureProcessor
-from recsys_common.schemas import RawUserFeatures, RawItemFeatures, ContextFeatures
+from recsys_common.schemas import ContextFeatures, RawItemFeatures, RawUserFeatures
 from recsys_data.compile import compile_dataset
 from recsys_data.synthetic import SyntheticConfig, generate_synthetic_data
 

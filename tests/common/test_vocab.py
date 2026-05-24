@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+
 from recsys_common.vocab import VocabStore
 
 

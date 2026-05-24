@@ -4,8 +4,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from recsys_common.schemas import RawUserFeatures, RawItemFeatures, ContextFeatures
-from recsys_common.transforms import log_compress, z_score, quantile_bucket
+from recsys_common.schemas import ContextFeatures, RawItemFeatures, RawUserFeatures
+from recsys_common.transforms import log_compress, quantile_bucket, z_score
 from recsys_common.vocab import VocabStore
 
 
@@ -61,7 +61,9 @@ class FeatureProcessor:
         return ProcessedItemFeatures(
             item_id_idx=self._item_id_vocab.lookup(item.item_id),
             category_idx=self._category_vocab.lookup(item.item_category),
-            ctr_scaled=z_score(log_compress(item.item_historical_ctr), self._ctr_mu, self._ctr_sigma),
+            ctr_scaled=z_score(
+                log_compress(item.item_historical_ctr), self._ctr_mu, self._ctr_sigma
+            ),
             price_bucket=quantile_bucket(item.item_price, self._price_boundaries),
         )
 

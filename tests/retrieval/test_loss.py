@@ -1,5 +1,4 @@
 import torch
-
 from recsys_retrieval.loss import info_nce_loss_with_logq
 
 

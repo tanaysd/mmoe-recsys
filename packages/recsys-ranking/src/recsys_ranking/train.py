@@ -4,14 +4,12 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-import numpy as np
 import torch
 import torch.nn as nn
 from torch.optim import AdamW
 from torch.utils.data import DataLoader
 
 from recsys_ranking.dataset import RankingDataset, ranking_collate_fn
-from recsys_ranking.metrics import compute_log_loss
 from recsys_ranking.model import MMoEDeepFM
 
 logger = logging.getLogger(__name__)
@@ -102,7 +100,8 @@ def train_ranking(
                 logger.info(f"Early stopping at epoch {epoch + 1}")
                 break
 
-    model.load_state_dict(torch.load(output_dir / "best_model.pt", weights_only=True))
+    best_path = output_dir / "best_model.pt"
+    model.load_state_dict(torch.load(best_path, weights_only=True, map_location=device))
     _export_onnx(model, output_dir, device)
 
     return {"best_val_loss": best_val_loss}
@@ -139,7 +138,11 @@ def _eval_loss(
 
 def _export_onnx(model: MMoEDeepFM, output_dir: Path, device: torch.device) -> None:
     model.eval()
+    with torch.no_grad():
+        _export_onnx_inner(model, output_dir, device)
 
+
+def _export_onnx_inner(model: MMoEDeepFM, output_dir: Path, device: torch.device) -> None:
     dummy = {
         "user_id_idx": torch.tensor([1], device=device),
         "item_id_idx": torch.tensor([1], device=device),

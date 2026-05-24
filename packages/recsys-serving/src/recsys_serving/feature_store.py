@@ -5,7 +5,7 @@ import sqlite3
 from pathlib import Path
 from typing import Protocol
 
-from recsys_common.schemas import RawUserFeatures, RawItemFeatures
+from recsys_common.schemas import RawItemFeatures, RawUserFeatures
 
 
 class FeatureStore(Protocol):

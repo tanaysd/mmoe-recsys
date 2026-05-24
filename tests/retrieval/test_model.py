@@ -1,5 +1,5 @@
 import torch
-from recsys_retrieval.model import UserTower, ItemTower, TwoTowerModel
+from recsys_retrieval.model import ItemTower, TwoTowerModel, UserTower
 
 
 def _user_tower_config():

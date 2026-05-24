@@ -14,15 +14,14 @@ class PostprocessConfig:
 def postprocess(
     candidates: list[dict], config: PostprocessConfig
 ) -> list[dict]:
-    # Apply business multipliers
+    candidates = [dict(c) for c in candidates]
+
     for c in candidates:
         mult = config.business_multipliers.get(c["category"], 1.0)
         c["score"] = c["score"] * mult
 
-    # Sort by score descending
     candidates.sort(key=lambda x: x["score"], reverse=True)
 
-    # Deduplicate
     seen_ids: set[str] = set()
     deduped: list[dict] = []
     for c in candidates:
@@ -30,7 +29,6 @@ def postprocess(
             seen_ids.add(c["item_id"])
             deduped.append(c)
 
-    # Diversity cap
     cat_counts: dict[str, int] = defaultdict(int)
     diverse: list[dict] = []
     for c in deduped:
@@ -38,5 +36,4 @@ def postprocess(
             diverse.append(c)
             cat_counts[c["category"]] += 1
 
-    # Top-N
     return diverse[: config.top_n]

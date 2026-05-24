@@ -1,8 +1,10 @@
-from google.protobuf.internal import containers as _containers
+from collections.abc import Iterable as _Iterable
+from collections.abc import Mapping as _Mapping
+from typing import ClassVar as _ClassVar
+
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
-from collections.abc import Iterable as _Iterable, Mapping as _Mapping
-from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
+from google.protobuf.internal import containers as _containers
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -18,13 +20,13 @@ class RecommendRequest(_message.Message):
     hour_of_day: int
     top_n: int
     retrieval_k: int
-    def __init__(self, user_id: _Optional[str] = ..., device_type: _Optional[str] = ..., hour_of_day: _Optional[int] = ..., top_n: _Optional[int] = ..., retrieval_k: _Optional[int] = ...) -> None: ...
+    def __init__(self, user_id: str | None = ..., device_type: str | None = ..., hour_of_day: int | None = ..., top_n: int | None = ..., retrieval_k: int | None = ...) -> None: ...
 
 class RecommendResponse(_message.Message):
     __slots__ = ("items",)
     ITEMS_FIELD_NUMBER: _ClassVar[int]
     items: _containers.RepeatedCompositeFieldContainer[RecommendedItem]
-    def __init__(self, items: _Optional[_Iterable[_Union[RecommendedItem, _Mapping]]] = ...) -> None: ...
+    def __init__(self, items: _Iterable[RecommendedItem | _Mapping] | None = ...) -> None: ...
 
 class RecommendedItem(_message.Message):
     __slots__ = ("item_id", "score", "rank", "ctr_score", "cvr_score")
@@ -38,4 +40,4 @@ class RecommendedItem(_message.Message):
     rank: int
     ctr_score: float
     cvr_score: float
-    def __init__(self, item_id: _Optional[str] = ..., score: _Optional[float] = ..., rank: _Optional[int] = ..., ctr_score: _Optional[float] = ..., cvr_score: _Optional[float] = ...) -> None: ...
+    def __init__(self, item_id: str | None = ..., score: float | None = ..., rank: int | None = ..., ctr_score: float | None = ..., cvr_score: float | None = ...) -> None: ...

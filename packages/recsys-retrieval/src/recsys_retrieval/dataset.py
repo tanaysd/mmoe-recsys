@@ -6,11 +6,12 @@ from pathlib import Path
 import numpy as np
 import pyarrow.parquet as pq
 import torch
-from torch.utils.data import Dataset
-
-from recsys_common.processor import FeatureProcessor
-from recsys_common.schemas import RawUserFeatures, RawItemFeatures, ContextFeatures
 from recsys_common.config import ModelConfig
+from recsys_common.data_utils import load_item_map, load_user_map
+from recsys_common.processor import FeatureProcessor
+from recsys_common.schemas import ContextFeatures, RawItemFeatures, RawUserFeatures
+from recsys_common.transforms import pad_and_mask
+from torch.utils.data import Dataset
 
 
 class RetrievalDataset(Dataset):
@@ -24,29 +25,13 @@ class RetrievalDataset(Dataset):
         self._device_types = interactions.column("device_type").to_pylist()
         self._hours = interactions.column("hour_of_day").to_pylist()
 
-        users = pq.read_table(artifacts_dir.parent / "raw" / "users.parquet")
-        self._user_map: dict[str, dict] = {}
-        for i in range(len(users)):
-            uid = users.column("user_id")[i].as_py()
-            self._user_map[uid] = {
-                "user_age": users.column("user_age")[i].as_py(),
-                "user_historic_categories": users.column("user_historic_categories")[i].as_py(),
-                "session_last_3_clicks": users.column("session_last_3_clicks")[i].as_py(),
-            }
-
-        items = pq.read_table(artifacts_dir.parent / "raw" / "items.parquet")
-        self._item_map: dict[str, dict] = {}
-        for i in range(len(items)):
-            iid = items.column("item_id")[i].as_py()
-            self._item_map[iid] = {
-                "item_category": items.column("item_category")[i].as_py(),
-                "item_historical_ctr": items.column("item_historical_ctr")[i].as_py(),
-                "item_price": items.column("item_price")[i].as_py(),
-            }
+        raw_dir = artifacts_dir.parent / "raw"
+        self._user_map = load_user_map(raw_dir)
+        self._item_map = load_item_map(raw_dir)
 
         pop_path = artifacts_dir / "popularity.json"
         pop = json.loads(pop_path.read_text())
-        self._item_log_q: dict[str, float] = {k: np.log(v) for k, v in pop.items()}
+        self._item_log_q: dict[str, float] = {k: np.log(max(v, 1)) for k, v in pop.items()}
 
         clicked = interactions.column("clicked").to_pylist()
         self._positive_indices = [i for i, c in enumerate(clicked) if c == 1]
@@ -81,14 +66,8 @@ class RetrievalDataset(Dataset):
         pu = self._processor.process_user(user, ctx)
         pi = self._processor.process_item(item)
 
-        max_cats = self._config.max_historic_categories
-        max_clicks = self._config.max_session_clicks
-
-        cat_indices = (pu.historic_category_indices + [0] * max_cats)[:max_cats]
-        cat_mask = [1] * min(len(pu.historic_category_indices), max_cats) + [0] * max(0, max_cats - len(pu.historic_category_indices))
-
-        click_indices = (pu.session_click_indices + [0] * max_clicks)[:max_clicks]
-        click_mask = [1] * min(len(pu.session_click_indices), max_clicks) + [0] * max(0, max_clicks - len(pu.session_click_indices))
+        cat_indices, cat_mask = pad_and_mask(pu.historic_category_indices, self._config.max_historic_categories)
+        click_indices, click_mask = pad_and_mask(pu.session_click_indices, self._config.max_session_clicks)
 
         log_q = self._item_log_q.get(iid, np.log(1e-10))
 

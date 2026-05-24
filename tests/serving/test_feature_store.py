@@ -1,4 +1,4 @@
-from recsys_common.schemas import RawUserFeatures, RawItemFeatures
+from recsys_common.schemas import RawItemFeatures, RawUserFeatures
 from recsys_serving.feature_store import SqliteFeatureStore
 
 
