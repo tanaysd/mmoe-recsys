@@ -19,8 +19,8 @@ class CrossLayer(nn.Module):
 
     def forward(self, x0: torch.Tensor, xl: torch.Tensor) -> torch.Tensor:
         if self.rank == 0:
-            return x0 * self.linear(xl) + xl
-        return x0 * self.V(self.U(xl)) + xl
+            return x0 * self.linear(xl) + xl  # type: ignore[no-any-return]
+        return x0 * self.V(self.U(xl)) + xl  # type: ignore[no-any-return]
 
 
 class DCNExpert(nn.Module):
@@ -50,7 +50,7 @@ class DCNExpert(nn.Module):
         xl = x
         for cross in self.cross_layers:
             xl = cross(x0, xl)
-        return self.deep(xl)
+        return self.deep(xl)  # type: ignore[no-any-return]
 
 
 class MMoEDeepFM(nn.Module):
