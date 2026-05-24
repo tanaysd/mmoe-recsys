@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] - 2026-05-24
+
+### Added
+- **GitHub Actions CI** with two parallel jobs: lint/typecheck (ruff + mypy) and tests with coverage
+- **Pre-commit hooks** via `astral-sh/ruff-pre-commit` — auto-fixes lint and enforces format on commit
+- **Test coverage** with `pytest-cov` — branch coverage across all 5 packages, XML report for CI artifacts
+- **mypy configuration** with `ignore_missing_imports` for third-party ML libraries, `ignore_errors` for generated protobuf files
+- Package metadata (description, authors, license) to all 6 `pyproject.toml` files
+
+### Changed
+- Applied `ruff format` across entire codebase (18 files reformatted, no logic changes)
+- Excluded generated protobuf files (`*_pb2.py`, `*_pb2_grpc.py`) from ruff lint/format
+- Fixed E741 ambiguous variable names and E501 line-length violations in tests
+
 ## [0.2.0] - 2026-05-24
 
 ### Added

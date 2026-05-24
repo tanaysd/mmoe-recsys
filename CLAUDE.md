@@ -17,10 +17,22 @@ Monorepo with 5 uv workspace packages under `packages/`:
 ```bash
 uv sync                    # Install all workspace packages + dev deps
 uv run pytest              # Run full test suite
+uv run pytest --cov        # Tests with coverage report
 uv run pytest tests/integration/  # Integration tests only
 uv run ruff check .        # Lint
+uv run ruff format --check .  # Format check
 uv run mypy packages/      # Type check
 ```
+
+## CI
+
+GitHub Actions runs on every PR and push to main (`.github/workflows/ci.yml`):
+- **lint** job: ruff check, ruff format --check, mypy
+- **test** job: pytest with coverage, uploads XML report as artifact
+
+## Pre-commit
+
+Pre-commit hooks run `ruff --fix` and `ruff-format` on staged files. Install with `pre-commit install` after `uv sync`.
 
 ## Package Dependency Graph
 

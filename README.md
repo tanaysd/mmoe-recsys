@@ -1,5 +1,7 @@
 # Two-Stage Recommender System
 
+[![CI](https://github.com/tanaysd/tanay-recsys-v1/actions/workflows/ci.yml/badge.svg)](https://github.com/tanaysd/tanay-recsys-v1/actions/workflows/ci.yml)
+
 A production-grade two-stage recommendation system with retrieval and ranking, built as a Python monorepo with uv workspaces.
 
 ## Architecture
@@ -83,6 +85,7 @@ flowchart TB
 
 ```bash
 uv sync
+pre-commit install  # optional: enable pre-commit hooks
 ```
 
 ### Run the Full Pipeline
