@@ -53,3 +53,47 @@ def test_store_and_retrieve_session(tmp_path):
 def test_missing_session_returns_empty(tmp_path):
     store = SqliteFeatureStore(tmp_path / "features.db")
     assert store.get_user_session("nonexistent") == []
+
+
+def test_bulk_inserts_round_trip(tmp_path):
+    store = SqliteFeatureStore(tmp_path / "features.db")
+    users = [
+        (
+            f"u{i}",
+            RawUserFeatures(
+                user_id=f"u{i}",
+                user_age=float(20 + i),
+                user_historic_categories=["c1", "c2"],
+                session_last_3_clicks=[f"i{i}a", f"i{i}b"],
+            ),
+        )
+        for i in range(5)
+    ]
+    items = [
+        (
+            f"i{i}",
+            RawItemFeatures(
+                item_id=f"i{i}",
+                item_category="cat",
+                item_historical_ctr=0.01 * i,
+                item_price=float(i),
+            ),
+        )
+        for i in range(5)
+    ]
+    sessions = [(f"u{i}", [f"x{i}", f"y{i}"]) for i in range(5)]
+
+    store.put_user_features_bulk(users)
+    store.put_item_features_bulk(items)
+    store.put_user_sessions_bulk(sessions)
+
+    assert store.get_user_features("u3").user_age == 23.0
+    assert store.get_item_features(["i0", "i4"])["i4"].item_price == 4.0
+    assert store.get_user_session("u2") == ["x2", "y2"]
+
+
+def test_bulk_inserts_handle_empty_input(tmp_path):
+    store = SqliteFeatureStore(tmp_path / "features.db")
+    store.put_user_features_bulk([])
+    store.put_item_features_bulk([])
+    store.put_user_sessions_bulk([])

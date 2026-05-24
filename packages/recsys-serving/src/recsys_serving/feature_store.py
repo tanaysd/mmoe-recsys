@@ -31,6 +31,17 @@ class SqliteFeatureStore:
         )
         self._conn.commit()
 
+    def put_user_features_bulk(self, users: list[tuple[str, RawUserFeatures]]) -> None:
+        """Insert many users in a single transaction. Pair with the bulk loader
+        in scripts/populate_feature_store.py to avoid one fsync per row."""
+        if not users:
+            return
+        self._conn.executemany(
+            "INSERT OR REPLACE INTO users (user_id, data) VALUES (?, ?)",
+            [(uid, f.model_dump_json()) for uid, f in users],
+        )
+        self._conn.commit()
+
     def get_user_features(self, user_id: str) -> RawUserFeatures | None:
         row = self._conn.execute("SELECT data FROM users WHERE user_id = ?", (user_id,)).fetchone()
         if row is None:
@@ -41,6 +52,16 @@ class SqliteFeatureStore:
         self._conn.execute(
             "INSERT OR REPLACE INTO items (item_id, data) VALUES (?, ?)",
             (item_id, features.model_dump_json()),
+        )
+        self._conn.commit()
+
+    def put_item_features_bulk(self, items: list[tuple[str, RawItemFeatures]]) -> None:
+        """Insert many items in a single transaction."""
+        if not items:
+            return
+        self._conn.executemany(
+            "INSERT OR REPLACE INTO items (item_id, data) VALUES (?, ?)",
+            [(iid, f.model_dump_json()) for iid, f in items],
         )
         self._conn.commit()
 
@@ -56,6 +77,16 @@ class SqliteFeatureStore:
         self._conn.execute(
             "INSERT OR REPLACE INTO sessions (user_id, data) VALUES (?, ?)",
             (user_id, json.dumps(click_ids)),
+        )
+        self._conn.commit()
+
+    def put_user_sessions_bulk(self, sessions: list[tuple[str, list[str]]]) -> None:
+        """Insert many sessions in a single transaction."""
+        if not sessions:
+            return
+        self._conn.executemany(
+            "INSERT OR REPLACE INTO sessions (user_id, data) VALUES (?, ?)",
+            [(uid, json.dumps(clicks)) for uid, clicks in sessions],
         )
         self._conn.commit()
 

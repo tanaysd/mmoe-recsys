@@ -19,7 +19,9 @@ def main():
     store = SqliteFeatureStore(args.db_path)
 
     users = pq.read_table(raw_dir / "users.parquet")
-    logging.info(f"Loading {len(users)} users...")
+    logging.info(f"Loading {len(users)} users (bulk)...")
+    user_rows: list[tuple[str, RawUserFeatures]] = []
+    session_rows: list[tuple[str, list[str]]] = []
     for i in range(len(users)):
         user = RawUserFeatures(
             user_id=users.column("user_id")[i].as_py(),
@@ -27,11 +29,14 @@ def main():
             user_historic_categories=users.column("user_historic_categories")[i].as_py(),
             session_last_3_clicks=users.column("session_last_3_clicks")[i].as_py(),
         )
-        store.put_user_features(user.user_id, user)
-        store.put_user_session(user.user_id, user.session_last_3_clicks)
+        user_rows.append((user.user_id, user))
+        session_rows.append((user.user_id, user.session_last_3_clicks))
+    store.put_user_features_bulk(user_rows)
+    store.put_user_sessions_bulk(session_rows)
 
     items = pq.read_table(raw_dir / "items.parquet")
-    logging.info(f"Loading {len(items)} items...")
+    logging.info(f"Loading {len(items)} items (bulk)...")
+    item_rows: list[tuple[str, RawItemFeatures]] = []
     for i in range(len(items)):
         item = RawItemFeatures(
             item_id=items.column("item_id")[i].as_py(),
@@ -39,7 +44,8 @@ def main():
             item_historical_ctr=items.column("item_historical_ctr")[i].as_py(),
             item_price=items.column("item_price")[i].as_py(),
         )
-        store.put_item_features(item.item_id, item)
+        item_rows.append((item.item_id, item))
+    store.put_item_features_bulk(item_rows)
 
     logging.info(f"Feature store populated at {args.db_path}")
 
