@@ -19,9 +19,15 @@ def main():
     args = parser.parse_args()
 
     if args.config:
-        overrides = {k: v for k, v in {"epochs": args.epochs, "batch_size": args.batch_size, "lr": args.lr}.items() if v is not None}
+        cli_overrides = {
+            "epochs": args.epochs,
+            "batch_size": args.batch_size,
+            "lr": args.lr,
+        }
+        overrides = {k: v for k, v in cli_overrides.items() if v is not None}
         cfg_dict = load_config(args.config, overrides)
-        cfg = TrainConfig(**{k: v for k, v in cfg_dict.items() if k in TrainConfig.__dataclass_fields__})
+        fields = TrainConfig.__dataclass_fields__
+        cfg = TrainConfig(**{k: v for k, v in cfg_dict.items() if k in fields})
     else:
         cfg = TrainConfig(
             **({"epochs": args.epochs} if args.epochs else {}),
