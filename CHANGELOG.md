@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] - 2026-05-24
+
+### Added
+- **DCN (Deep & Cross Network) cross-layers** in MMoE-DeepFM ranking model experts
+  - `CrossLayer` module: explicit feature crossing via `x_{l+1} = x_0 * (W * x_l + b) + x_l`
+  - `DCNExpert` module: cross-then-deep architecture (cross-layers followed by deep MLP)
+  - Full-rank and low-rank DCN variants via `dcn_rank` config parameter
+  - Configurable via `use_dcn`, `num_cross_layers`, `dcn_rank` in training config
+  - ONNX-compatible: all DCN ops map to standard ONNX operators
+  - Inspired by Pinterest's MMOE-DCN architecture:
+    - [GPU Serving Two-Tower Models for Lightweight Ads Engagement Prediction](https://medium.com/pinterest-engineering/gpu-serving-two-tower-models-for-lightweight-ads-engagement-prediction-5a0ffb442f3b)
+    - [Beyond Two Towers: Re-architecting the Serving Stack](https://medium.com/pinterest-engineering/beyond-two-towers-re-architecting-the-serving-stack-for-next-gen-ads-lightweight-ranking-models-1992f2b76cbb)
+- 12 new tests: CrossLayer math/shapes, DCNExpert, full model DCN integration, backward compatibility
+
+### Changed
+- `MMoEDeepFM` constructor accepts `use_dcn`, `num_cross_layers`, `dcn_rank` (backward-compatible defaults)
+- `TrainConfig` supports DCN parameters from YAML config
+- `configs/ranking.yaml` includes commented-out DCN parameters with Pinterest references
+
 ## [0.3.0] - 2026-05-24
 
 ### Added

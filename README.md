@@ -159,6 +159,7 @@ Trains a Multi-Task MMoE-DeepFM with:
 - **Per-task softmax gates** routing expert outputs
 - **Parallel FM component** (1st-order linear + 2nd-order factorization)
 - **Dual heads**: CTR (click-through rate) + CVR (conversion rate)
+- **Optional DCN cross-layers** in experts for explicit feature interaction modeling (set `use_dcn: true` in config)
 - **Gradient masking**: CVR loss computed only on clicked samples
 - Evaluation: val_loss, CTR AUC, CVR AUC, CTR log-loss, CVR log-loss
 - **MLflow tracking**: params, per-epoch metrics, ONNX artifact
@@ -244,6 +245,8 @@ uv run mypy packages/
 **MMoE-DeepFM multi-task**: Shared experts with per-task gating learns correlated CTR and CVR signals efficiently. Gradient masking on CVR prevents sample selection bias (CVR loss only computed on clicked rows).
 
 **Expected Value scoring**: Final ranking uses `CTR_prob × CVR_prob × item_price` to optimize for expected revenue, not just click probability.
+
+**DCN cross-layers (optional)**: Inspired by [Pinterest's MMOE-DCN](https://medium.com/pinterest-engineering/gpu-serving-two-tower-models-for-lightweight-ads-engagement-prediction-5a0ffb442f3b), each expert can optionally include cross-layers before the deep MLP. Cross-layers model explicit feature interactions (`x_{l+1} = x_0 * (W * x_l + b) + x_l`) that complement the FM's 2nd-order interactions and the deep network's implicit interactions. Supports full-rank and low-rank variants.
 
 **ONNX serving**: PyTorch models export to ONNX for inference via ONNX Runtime, removing the PyTorch dependency from the serving path.
 
