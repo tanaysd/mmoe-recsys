@@ -46,7 +46,7 @@ class RetrievalDataset(Dataset):
 
         pop_path = artifacts_dir / "popularity.json"
         pop = json.loads(pop_path.read_text())
-        self._item_log_q: dict[str, float] = {k: np.log(v) for k, v in pop.items()}
+        self._item_log_q: dict[str, float] = {k: np.log(max(v, 1)) for k, v in pop.items()}
 
         clicked = interactions.column("clicked").to_pylist()
         self._positive_indices = [i for i, c in enumerate(clicked) if c == 1]

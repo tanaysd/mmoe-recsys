@@ -101,7 +101,7 @@ def train_retrieval(
             best_recall = recall
             torch.save(model.state_dict(), output_dir / "best_model.pt")
 
-    model.load_state_dict(torch.load(output_dir / "best_model.pt", weights_only=True))
+    model.load_state_dict(torch.load(output_dir / "best_model.pt", weights_only=True, map_location=device))
     _export_onnx(model, output_dir, device)
 
     return {"best_recall": best_recall}
@@ -143,7 +143,11 @@ def _eval_recall(
 
 def _export_onnx(model: TwoTowerModel, output_dir: Path, device: torch.device) -> None:
     model.eval()
+    with torch.no_grad():
+        _export_onnx_inner(model, output_dir, device)
 
+
+def _export_onnx_inner(model: TwoTowerModel, output_dir: Path, device: torch.device) -> None:
     user_dummy = {
         "user_id_idx": torch.tensor([1], device=device),
         "user_age_scaled": torch.tensor([0.0], device=device),
