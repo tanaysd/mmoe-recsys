@@ -1,5 +1,12 @@
 import math
-from recsys_common.transforms import log_compress, z_score, quantile_bucket, vocab_lookup, pad_and_mask
+
+from recsys_common.transforms import (
+    log_compress,
+    pad_and_mask,
+    quantile_bucket,
+    vocab_lookup,
+    z_score,
+)
 
 
 class TestLogCompress:

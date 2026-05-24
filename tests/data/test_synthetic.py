@@ -1,5 +1,5 @@
 import pyarrow.parquet as pq
-from recsys_data.synthetic import generate_synthetic_data, SyntheticConfig
+from recsys_data.synthetic import SyntheticConfig, generate_synthetic_data
 
 
 def test_generate_creates_parquet_files(tmp_path):

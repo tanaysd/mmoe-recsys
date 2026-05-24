@@ -4,13 +4,12 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 import torch
-from torch.utils.data import Dataset
-
 from recsys_common.config import ModelConfig
 from recsys_common.data_utils import load_item_map, load_user_map
 from recsys_common.processor import FeatureProcessor
-from recsys_common.schemas import RawUserFeatures, RawItemFeatures, ContextFeatures
+from recsys_common.schemas import ContextFeatures, RawItemFeatures, RawUserFeatures
 from recsys_common.transforms import pad_and_mask
+from torch.utils.data import Dataset
 
 
 class RankingDataset(Dataset):

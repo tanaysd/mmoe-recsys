@@ -4,7 +4,6 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-import numpy as np
 import torch
 import torch.nn as nn
 from torch.optim import AdamW
@@ -101,7 +100,8 @@ def train_ranking(
                 logger.info(f"Early stopping at epoch {epoch + 1}")
                 break
 
-    model.load_state_dict(torch.load(output_dir / "best_model.pt", weights_only=True, map_location=device))
+    best_path = output_dir / "best_model.pt"
+    model.load_state_dict(torch.load(best_path, weights_only=True, map_location=device))
     _export_onnx(model, output_dir, device)
 
     return {"best_val_loss": best_val_loss}

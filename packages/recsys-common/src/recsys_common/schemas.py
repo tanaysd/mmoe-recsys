@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field
 
+
 class RawUserFeatures(BaseModel):
     user_id: str
     user_age: float

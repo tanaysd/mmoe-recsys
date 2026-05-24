@@ -14,7 +14,7 @@ from torch.utils.data import DataLoader
 from recsys_retrieval.dataset import RetrievalDataset, retrieval_collate_fn
 from recsys_retrieval.index import FaissIndex
 from recsys_retrieval.loss import info_nce_loss_with_logq
-from recsys_retrieval.model import UserTower, ItemTower, TwoTowerModel
+from recsys_retrieval.model import ItemTower, TwoTowerModel, UserTower
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +101,8 @@ def train_retrieval(
             best_recall = recall
             torch.save(model.state_dict(), output_dir / "best_model.pt")
 
-    model.load_state_dict(torch.load(output_dir / "best_model.pt", weights_only=True, map_location=device))
+    best_path = output_dir / "best_model.pt"
+    model.load_state_dict(torch.load(best_path, weights_only=True, map_location=device))
     _export_onnx(model, output_dir, device)
 
     return {"best_recall": best_recall}

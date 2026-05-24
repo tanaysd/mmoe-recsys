@@ -6,7 +6,6 @@ from pathlib import Path
 
 import numpy as np
 import pyarrow.parquet as pq
-
 from recsys_common.vocab import VocabStore
 
 

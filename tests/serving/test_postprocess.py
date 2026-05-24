@@ -1,4 +1,4 @@
-from recsys_serving.postprocess import postprocess, PostprocessConfig
+from recsys_serving.postprocess import PostprocessConfig, postprocess
 
 
 def test_deduplication():

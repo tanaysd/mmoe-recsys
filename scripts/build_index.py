@@ -5,7 +5,6 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 import pyarrow.parquet as pq
-
 from recsys_common.processor import FeatureProcessor
 from recsys_common.schemas import RawItemFeatures
 from recsys_retrieval.index import FaissIndex

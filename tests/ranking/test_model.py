@@ -1,5 +1,4 @@
 import torch
-
 from recsys_ranking.model import MMoEDeepFM
 
 

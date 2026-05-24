@@ -2,9 +2,8 @@ import json
 from pathlib import Path
 
 import pyarrow.parquet as pq
-
-from recsys_data.synthetic import generate_synthetic_data, SyntheticConfig
 from recsys_data.compile import compile_dataset
+from recsys_data.synthetic import SyntheticConfig, generate_synthetic_data
 
 
 def _generate_small_dataset(tmp_path: Path) -> Path:

@@ -9,7 +9,6 @@ import grpc
 from recsys_serving import recsys_pb2, recsys_pb2_grpc
 from recsys_serving.feature_store import SqliteFeatureStore
 from recsys_serving.pipeline import RecommendationPipeline
-from recsys_serving.postprocess import PostprocessConfig
 
 logger = logging.getLogger(__name__)
 

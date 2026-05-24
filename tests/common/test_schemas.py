@@ -1,5 +1,6 @@
 from recsys_common.config import ModelConfig
-from recsys_common.schemas import RawUserFeatures, RawItemFeatures, ContextFeatures
+from recsys_common.schemas import ContextFeatures, RawItemFeatures, RawUserFeatures
+
 
 def test_model_config_defaults():
     cfg = ModelConfig()

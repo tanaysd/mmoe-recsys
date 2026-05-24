@@ -1,11 +1,7 @@
+
 import numpy as np
 import pytest
 import torch
-from pathlib import Path
-
-from recsys_common.config import ModelConfig
-from recsys_common.processor import FeatureProcessor
-from recsys_common.schemas import ContextFeatures, RawItemFeatures, RawUserFeatures
 from recsys_data.compile import compile_dataset
 from recsys_data.synthetic import SyntheticConfig, generate_synthetic_data
 from recsys_ranking.dataset import RankingDataset, ranking_collate_fn
@@ -13,7 +9,7 @@ from recsys_ranking.model import MMoEDeepFM
 from recsys_retrieval.dataset import RetrievalDataset, retrieval_collate_fn
 from recsys_retrieval.index import FaissIndex
 from recsys_retrieval.loss import info_nce_loss_with_logq
-from recsys_retrieval.model import UserTower, ItemTower, TwoTowerModel
+from recsys_retrieval.model import ItemTower, TwoTowerModel, UserTower
 
 
 @pytest.fixture(scope="module")

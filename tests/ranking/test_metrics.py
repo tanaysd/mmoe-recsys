@@ -1,8 +1,7 @@
 import math
 
 import numpy as np
-
-from recsys_ranking.metrics import compute_log_loss, compute_gauc
+from recsys_ranking.metrics import compute_gauc, compute_log_loss
 
 
 def test_log_loss_perfect_predictions():
